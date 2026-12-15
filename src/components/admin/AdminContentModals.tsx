@@ -1,9 +1,13 @@
 'use client';
 
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { Save, Upload, X } from 'lucide-react';
+import { Plus, Save, Trash2, Upload, X } from 'lucide-react';
 import type { LiveMenuCategoryGroup, LiveMenuItem } from '@/data/dining/live-menu';
-import type { BlogPostIndexItem, SocialLinksMap } from '@/lib/cms-overrides';
+import type {
+  BlogContentSection,
+  BlogPostIndexItem,
+  SocialLinksMap,
+} from '@/lib/cms-overrides';
 import type {
   DiningVenue,
   EventVenue,
@@ -52,7 +56,7 @@ export function AdminContentModals({
       onClick={onClose}
     >
       <div
-        className={styles.modal}
+        className={`${styles.modal} ${modal.type === 'blog_post' ? styles.modalWide : ''}`}
         data-lenis-prevent
         onClick={(e) => e.stopPropagation()}
       >
@@ -711,13 +715,23 @@ function MenuItemEditForm({
   const [diet, setDiet] = useState<LiveMenuItem['diet']>(item.diet);
   const [image, setImage] = useState(item.image);
   const [bestseller, setBestseller] = useState(Boolean(item.bestseller));
+  const [description, setDescription] = useState(item.description ?? '');
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     void onSave({
       action: 'save_menu_item',
       index,
-      data: { name, category, group, price, diet, image, bestseller },
+      data: {
+        name,
+        category,
+        group,
+        price,
+        diet,
+        image,
+        bestseller,
+        description: description.trim() || undefined,
+      },
     });
   };
 
@@ -787,6 +801,17 @@ function MenuItemEditForm({
           </select>
         </div>
       </div>
+      <div className={styles.fieldGroup}>
+        <label className={styles.fieldLabel}>Description</label>
+        <textarea
+          rows={2}
+          className={styles.input}
+          style={{ resize: 'vertical' }}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="Short dish description, ingredients, or serving note…"
+        />
+      </div>
       <ImageUploadField
         label="Dish Image"
         folder="menu"
@@ -818,6 +843,14 @@ function MenuItemEditForm({
   );
 }
 
+const BLOG_CATEGORIES = [
+  'Retreat Life',
+  'Wellness & Dining',
+  'Bodhgaya Heritage',
+  'Events & Celebrations',
+  'Travel Guide',
+];
+
 function BlogPostEditForm({
   index,
   post,
@@ -832,22 +865,70 @@ function BlogPostEditForm({
   onSave: (payload: Record<string, unknown>) => Promise<void>;
 }) {
   const [title, setTitle] = useState(post.title);
+  const [category, setCategory] = useState(post.category || post.tags[0] || 'Retreat Life');
   const [slug, setSlug] = useState(post.slug);
+  const [authorName, setAuthorName] = useState(post.authorName || 'Sambodhi Editorial');
+  const [authorRole, setAuthorRole] = useState(
+    post.authorRole || 'Hospitality & Retreat Desk'
+  );
   const [excerpt, setExcerpt] = useState(post.excerpt);
+  const [takeawaysText, setTakeawaysText] = useState((post.takeaways ?? []).join('\n'));
   const [tags, setTags] = useState(post.tags.join(', '));
   const [coverSrc, setCoverSrc] = useState(post.coverSrc);
   const [coverAlt, setCoverAlt] = useState(post.coverAlt);
   const [legacyAspxPath, setLegacyAspxPath] = useState(post.legacyAspxPath);
+  const [metaTitle, setMetaTitle] = useState(post.metaTitle ?? '');
+  const [metaKeywords, setMetaKeywords] = useState(post.metaKeywords ?? '');
+  const [metaDescription, setMetaDescription] = useState(post.metaDescription ?? '');
+  const [featured, setFeatured] = useState(Boolean(post.featured));
+  const [sections, setSections] = useState<
+    Array<{ heading: string; paragraphsText: string; imageSrc: string; quote: string }>
+  >(() =>
+    post.sections && post.sections.length > 0
+      ? post.sections.map((s) => ({
+          heading: s.heading ?? '',
+          paragraphsText: s.paragraphs.join('\n\n'),
+          imageSrc: s.imageSrc ?? '',
+          quote: s.quote ?? '',
+        }))
+      : [
+          {
+            heading: 'Introduction',
+            paragraphsText: '',
+            imageSrc: '',
+            quote: '',
+          },
+        ]
+  );
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
+    const normalizedSections: BlogContentSection[] = sections
+      .map((s) => ({
+        heading: s.heading.trim() || undefined,
+        paragraphs: s.paragraphsText
+          .split(/\n\s*\n/)
+          .map((p) => p.trim())
+          .filter(Boolean),
+        imageSrc: s.imageSrc.trim() || undefined,
+        quote: s.quote.trim() || undefined,
+      }))
+      .filter((s) => s.heading || s.paragraphs.length > 0 || s.imageSrc || s.quote);
+
     void onSave({
       action: 'save_blog_post',
       index,
       data: {
         title,
+        category,
         slug,
+        authorName,
+        authorRole,
         excerpt,
+        takeaways: takeawaysText
+          .split('\n')
+          .map((t) => t.trim())
+          .filter(Boolean),
         tags: tags
           .split(',')
           .map((s) => s.trim())
@@ -855,6 +936,11 @@ function BlogPostEditForm({
         coverSrc,
         coverAlt,
         legacyAspxPath,
+        sections: normalizedSections.length > 0 ? normalizedSections : undefined,
+        metaTitle: metaTitle.trim() || undefined,
+        metaKeywords: metaKeywords.trim() || undefined,
+        metaDescription: metaDescription.trim() || undefined,
+        featured,
       },
     });
   };
@@ -862,80 +948,384 @@ function BlogPostEditForm({
   return (
     <form onSubmit={handleSubmit} className={styles.loginForm}>
       <ModalHeader
-        title={index === -1 ? 'Add Journal Article' : 'Edit Journal Article'}
-        subtitle="Editorial Blog Index"
+        title={index === -1 ? 'Write New Blog Article' : 'Edit Blog Article'}
+        subtitle="Complete article details, SEO meta tags, and inline middle content images."
         onClose={onClose}
       />
-      <div className={styles.fieldGroup}>
-        <label className={styles.fieldLabel}>Title</label>
-        <input
-          className={styles.input}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          required
+
+      {/* 1. Article Thumbnail / Cover Image */}
+      <div
+        style={{
+          border: '1px dashed #cfd8d2',
+          borderRadius: '10px',
+          background: '#f7f9f8',
+          padding: '1rem',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '0.75rem',
+        }}
+      >
+        <div className={styles.fieldLabel}>1. Article Thumbnail / Cover Image *</div>
+        <ImageUploadField
+          label="Cover Image"
+          folder="blog"
+          value={coverSrc}
+          onChange={setCoverSrc}
         />
-      </div>
-      <div className={styles.fieldGroup}>
-        <label className={styles.fieldLabel}>Slug</label>
-        <input
-          className={styles.input}
-          value={slug}
-          onChange={(e) => setSlug(e.target.value)}
-          required
-        />
-      </div>
-      <div className={styles.fieldGroup}>
-        <label className={styles.fieldLabel}>Excerpt</label>
-        <textarea
-          className={styles.input}
-          rows={3}
-          value={excerpt}
-          onChange={(e) => setExcerpt(e.target.value)}
-          required
-        />
-      </div>
-      <div className={styles.fieldGroup}>
-        <label className={styles.fieldLabel}>Tags (comma-separated)</label>
-        <input
-          className={styles.input}
-          value={tags}
-          onChange={(e) => setTags(e.target.value)}
-        />
-      </div>
-      <ImageUploadField
-        label="Cover Image"
-        folder="blog"
-        value={coverSrc}
-        onChange={setCoverSrc}
-      />
-      <div className={styles.fieldGroup}>
-        <label className={styles.fieldLabel}>Legacy ASPX Path</label>
-        <input
-          className={styles.input}
-          value={legacyAspxPath}
-          onChange={(e) => setLegacyAspxPath(e.target.value)}
-        />
-      </div>
-      <div className={styles.fieldGroup}>
-        <label className={styles.fieldLabel}>Cover Alt Text</label>
         <input
           className={styles.input}
           value={coverAlt}
           onChange={(e) => setCoverAlt(e.target.value)}
+          placeholder="Image Alt text (e.g. Organic garden dining at Sambodhi Retreat)"
         />
       </div>
-      <div className={styles.toolbar} style={{ marginBottom: 0 }}>
-        <button type="button" className={styles.btn} onClick={onClose}>
-          Cancel
-        </button>
-        <button
-          type="submit"
-          className={`${styles.btn} ${styles.btnPrimary}`}
-          disabled={isSaving}
+
+      {/* Row 1: Title (2fr) + Category (1fr) */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)',
+          gap: '0.85rem',
+        }}
+      >
+        <div className={styles.fieldGroup}>
+          <label className={styles.fieldLabel}>Article Title *</label>
+          <input
+            className={styles.input}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="e.g. Top 7 Organic Foods at Sambodhi Retreat"
+            required
+          />
+        </div>
+        <div className={styles.fieldGroup}>
+          <label className={styles.fieldLabel}>Category *</label>
+          <select
+            className={styles.select}
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            {BLOG_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Row 2: Slug + Author Name + Author Role */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+          gap: '0.85rem',
+        }}
+      >
+        <div className={styles.fieldGroup}>
+          <label className={styles.fieldLabel}>URL Slug (/blog/slug)</label>
+          <input
+            className={styles.input}
+            value={slug}
+            onChange={(e) => setSlug(e.target.value)}
+            placeholder="custom-slug-here"
+            required
+          />
+        </div>
+        <div className={styles.fieldGroup}>
+          <label className={styles.fieldLabel}>Author Name</label>
+          <input
+            className={styles.input}
+            value={authorName}
+            onChange={(e) => setAuthorName(e.target.value)}
+          />
+        </div>
+        <div className={styles.fieldGroup}>
+          <label className={styles.fieldLabel}>Author Role</label>
+          <input
+            className={styles.input}
+            value={authorRole}
+            onChange={(e) => setAuthorRole(e.target.value)}
+          />
+        </div>
+      </div>
+
+      {/* Row 3: Excerpt */}
+      <div className={styles.fieldGroup}>
+        <label className={styles.fieldLabel}>Excerpt / Lead Summary *</label>
+        <textarea
+          className={styles.input}
+          rows={2}
+          value={excerpt}
+          onChange={(e) => setExcerpt(e.target.value)}
+          placeholder="Short introductory summary for cards and search results…"
+          required
+        />
+      </div>
+
+      {/* Row 4: Key Takeaways + Tags */}
+      <div className={styles.twoCol}>
+        <div className={styles.fieldGroup}>
+          <label className={styles.fieldLabel}>Key Takeaways (One per line)</label>
+          <textarea
+            className={styles.input}
+            rows={3}
+            value={takeawaysText}
+            onChange={(e) => setTakeawaysText(e.target.value)}
+            placeholder={'Seasonal farm-to-table organic produce.\nQuiet sanctuary near Mahabodhi Temple.'}
+          />
+        </div>
+        <div className={styles.fieldGroup}>
+          <label className={styles.fieldLabel}>Tags (Comma-separated)</label>
+          <textarea
+            className={styles.input}
+            rows={3}
+            value={tags}
+            onChange={(e) => setTags(e.target.value)}
+            placeholder="Bodhgaya, Wellness, Organic Dining"
+          />
+        </div>
+      </div>
+
+      {/* 2. Article Content Sections & Inline Images */}
+      <div
+        style={{
+          borderTop: '1px solid #e3e8e5',
+          paddingTop: '1rem',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '0.85rem',
+        }}
+      >
+        <div className={styles.cardHeader} style={{ alignItems: 'center' }}>
+          <div>
+            <div className={styles.fieldLabel} style={{ fontSize: '0.88rem' }}>
+              2. Article Content Sections &amp; Inline Images
+            </div>
+            <div className={styles.cardDesc}>
+              Add structured headings, paragraphs, inline images, and callout quotes.
+            </div>
+          </div>
+          <button
+            type="button"
+            className={`${styles.btn} ${styles.btnCompact}`}
+            onClick={() =>
+              setSections((prev) => [
+                ...prev,
+                { heading: '', paragraphsText: '', imageSrc: '', quote: '' },
+              ])
+            }
+          >
+            <Plus size={14} />
+            <span>Add Content Section</span>
+          </button>
+        </div>
+
+        {sections.map((sec, sIdx) => (
+          <div
+            key={sIdx}
+            style={{
+              background: '#f7f9f8',
+              border: '1px solid #e1e6e2',
+              borderRadius: '8px',
+              padding: '0.95rem',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.7rem',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
+              <span className={styles.detailLabel}>Section #{sIdx + 1}</span>
+              {sections.length > 1 ? (
+                <button
+                  type="button"
+                  className={`${styles.btn} ${styles.btnDanger} ${styles.btnCompact}`}
+                  onClick={() =>
+                    setSections((prev) => prev.filter((_, i) => i !== sIdx))
+                  }
+                >
+                  <Trash2 size={13} />
+                  <span>Remove</span>
+                </button>
+              ) : null}
+            </div>
+
+            <div className={styles.fieldGroup}>
+              <label className={styles.fieldLabel}>Section Heading (Optional)</label>
+              <input
+                className={styles.input}
+                value={sec.heading}
+                onChange={(e) =>
+                  setSections((prev) =>
+                    prev.map((item, i) =>
+                      i === sIdx ? { ...item, heading: e.target.value } : item
+                    )
+                  )
+                }
+                placeholder="e.g. Seasonal Harvest & Culinary Craft"
+              />
+            </div>
+
+            <div className={styles.fieldGroup}>
+              <label className={styles.fieldLabel}>
+                Paragraphs (Double newline for separate paragraphs)
+              </label>
+              <textarea
+                className={styles.input}
+                rows={4}
+                value={sec.paragraphsText}
+                onChange={(e) =>
+                  setSections((prev) =>
+                    prev.map((item, i) =>
+                      i === sIdx ? { ...item, paragraphsText: e.target.value } : item
+                    )
+                  )
+                }
+                placeholder="Write article paragraphs here…"
+              />
+            </div>
+
+            <ImageUploadField
+              label="Inline Middle Image (Optional)"
+              folder="blog"
+              value={sec.imageSrc}
+              onChange={(nextUrl) =>
+                setSections((prev) =>
+                  prev.map((item, i) =>
+                    i === sIdx ? { ...item, imageSrc: nextUrl } : item
+                  )
+                )
+              }
+            />
+
+            <div className={styles.fieldGroup}>
+              <label className={styles.fieldLabel}>
+                Highlight Quote / Callout (Optional)
+              </label>
+              <input
+                className={styles.input}
+                value={sec.quote}
+                onChange={(e) =>
+                  setSections((prev) =>
+                    prev.map((item, i) =>
+                      i === sIdx ? { ...item, quote: e.target.value } : item
+                    )
+                  )
+                }
+                placeholder="Notable quote or takeaway highlight…"
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* 3. SEO & OpenGraph Meta Fields */}
+      <div
+        style={{
+          borderTop: '1px solid #e3e8e5',
+          paddingTop: '1rem',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '0.75rem',
+        }}
+      >
+        <div className={styles.fieldLabel} style={{ fontSize: '0.88rem' }}>
+          3. SEO &amp; OpenGraph Meta Fields
+        </div>
+        <div className={styles.twoCol}>
+          <div className={styles.fieldGroup}>
+            <label className={styles.fieldLabel}>Meta Title</label>
+            <input
+              className={styles.input}
+              value={metaTitle}
+              onChange={(e) => setMetaTitle(e.target.value)}
+              placeholder="Custom SEO title"
+            />
+          </div>
+          <div className={styles.fieldGroup}>
+            <label className={styles.fieldLabel}>Meta Keywords</label>
+            <input
+              className={styles.input}
+              value={metaKeywords}
+              onChange={(e) => setMetaKeywords(e.target.value)}
+              placeholder="sambodhi retreat, bodhgaya, resort"
+            />
+          </div>
+        </div>
+        <div className={styles.twoCol}>
+          <div className={styles.fieldGroup}>
+            <label className={styles.fieldLabel}>Meta Description</label>
+            <textarea
+              className={styles.input}
+              rows={2}
+              value={metaDescription}
+              onChange={(e) => setMetaDescription(e.target.value)}
+              placeholder="Search snippet description…"
+            />
+          </div>
+          <div className={styles.fieldGroup}>
+            <label className={styles.fieldLabel}>Legacy ASPX Path</label>
+            <input
+              className={styles.input}
+              value={legacyAspxPath}
+              onChange={(e) => setLegacyAspxPath(e.target.value)}
+              placeholder="/Old-Article-Path.aspx"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Footer Bar */}
+      <div
+        className={styles.toolbar}
+        style={{
+          marginBottom: 0,
+          borderTop: '1px solid #e3e8e5',
+          paddingTop: '1rem',
+        }}
+      >
+        <label
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.45rem',
+            fontSize: '0.84rem',
+            fontWeight: 600,
+            cursor: 'pointer',
+          }}
         >
-          <Save size={15} />
-          <span>{isSaving ? 'Saving…' : 'Save Article'}</span>
-        </button>
+          <input
+            type="checkbox"
+            checked={featured}
+            onChange={(e) => setFeatured(e.target.checked)}
+          />
+          <span>Feature on Homepage / Top</span>
+        </label>
+        <div className={styles.rowActions}>
+          <button type="button" className={styles.btn} onClick={onClose}>
+            Cancel
+          </button>
+          <button
+            type="submit"
+            className={`${styles.btn} ${styles.btnPrimary}`}
+            disabled={isSaving}
+          >
+            <Save size={15} />
+            <span>
+              {isSaving
+                ? 'Saving…'
+                : index === -1
+                  ? 'Publish Article'
+                  : 'Save & Update Article'}
+            </span>
+          </button>
+        </div>
       </div>
     </form>
   );

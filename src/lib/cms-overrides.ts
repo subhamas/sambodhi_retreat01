@@ -20,6 +20,13 @@ import type {
 
 export { DEFAULT_COOKIE_CONFIG, resolveCookieConfig, type CookieConfig };
 
+export interface BlogContentSection {
+  heading?: string;
+  paragraphs: string[];
+  imageSrc?: string;
+  quote?: string;
+}
+
 export type BlogPostIndexItem = {
   slug: string;
   title: string;
@@ -28,6 +35,17 @@ export type BlogPostIndexItem = {
   coverSrc: string;
   coverAlt: string;
   tags: string[];
+  category?: string;
+  authorName?: string;
+  authorRole?: string;
+  readTime?: string;
+  publishedDate?: string;
+  takeaways?: string[];
+  sections?: BlogContentSection[];
+  metaTitle?: string;
+  metaKeywords?: string;
+  metaDescription?: string;
+  featured?: boolean;
 };
 
 export interface PropertyOverride {

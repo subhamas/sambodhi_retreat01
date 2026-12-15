@@ -32,6 +32,11 @@
   grid-template-columns: 78px minmax(0, 1fr);
 }
 
+.shellModalOpen .sidebar {
+  overflow: hidden;
+  pointer-events: none;
+}
+
 /* Deep Executive Emerald Sidebar (Original Green Shade) */
 .sidebar {
   background: linear-gradient(180deg, #0d261b 0%, #113324 55%, #091d14 100%);
@@ -833,6 +838,10 @@
   cursor: not-allowed;
 }
 
+.btn svg {
+  flex-shrink: 0;
+}
+
 .btnPrimary {
   background: #145235;
   border-color: #145235;
@@ -1374,41 +1383,62 @@
 
 .menuGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 0.9rem;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 1rem;
 }
 
 .menuCard {
   border: 1px solid var(--border-card);
   border-radius: 8px;
-  padding: 1rem;
+  padding: 1.05rem;
   background: #ffffff;
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: 0.7rem;
+  min-width: 0;
 }
 
 .menuCardTop {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.6rem;
+  gap: 0.75rem;
+  min-width: 0;
 }
 
 .menuTitle {
-  font-size: 0.92rem;
+  font-size: 0.94rem;
   font-weight: 700;
   color: var(--text-primary);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 .menuPrice {
-  font-size: 0.86rem;
-  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.6rem;
+  border-radius: 6px;
+  background: #e6f4ec;
   color: #145235;
-  white-space: nowrap;
+  font-size: 0.82rem;
+  font-weight: 700;
+  width: fit-content;
+}
+
+.menuDesc {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .menuCardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
   font-size: 0.8rem;
   color: var(--text-muted);
   line-height: 1.45;
@@ -1471,6 +1501,7 @@
   align-items: center;
   justify-content: center;
   padding: 1.25rem;
+  overscroll-behavior: contain;
   z-index: 90;
 }
 
@@ -1479,6 +1510,7 @@
   max-width: 680px;
   max-height: 90vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: #ffffff;
   border: 1px solid var(--border-card);
   border-radius: 10px;
@@ -1487,6 +1519,10 @@
   display: flex;
   flex-direction: column;
   gap: 1.2rem;
+}
+
+.modalWide {
+  max-width: 920px;
 }
 
 .modalHeader {

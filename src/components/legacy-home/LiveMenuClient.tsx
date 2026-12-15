@@ -13,12 +13,28 @@ import styles from './LiveMenu.module.css';
 type DietFilter = 'all' | 'veg' | 'non-veg';
 
 function DietIcon({ diet }: { diet: LiveMenuItem['diet'] }) {
+  if (diet === 'both') {
+    return (
+      <span
+        style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+        title="Veg & Non-Veg options"
+        aria-label="Veg and Non-Veg"
+      >
+        <span className={[styles.dietBox, styles.dietVeg].join(' ')}>
+          <span className={styles.dietVegDot} />
+        </span>
+        <span className={[styles.dietBox, styles.dietNonVeg].join(' ')}>
+          <span className={styles.dietNonVegTri} />
+        </span>
+      </span>
+    );
+  }
   const isNonVeg = diet === 'non-veg';
   return (
     <span
       className={[styles.dietBox, isNonVeg ? styles.dietNonVeg : styles.dietVeg].join(' ')}
-      title={diet === 'both' ? 'Veg / Non-Veg options' : isNonVeg ? 'Non-Veg' : 'Pure Veg'}
-      aria-label={diet === 'both' ? 'Veg or Non-Veg' : isNonVeg ? 'Non-Veg' : 'Veg'}
+      title={isNonVeg ? 'Non-Veg' : 'Pure Veg'}
+      aria-label={isNonVeg ? 'Non-Veg' : 'Veg'}
     >
       <span className={isNonVeg ? styles.dietNonVegTri : styles.dietVegDot} />
     </span>

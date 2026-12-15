@@ -106,6 +106,7 @@ const menuItemSchema = z.object({
   image: z.string().trim().default('/images/menu-images/gulab-jamun.webp'),
   diet: z.enum(['veg', 'non-veg', 'both']),
   bestseller: z.boolean().optional(),
+  description: z.string().trim().optional(),
 });
 
 const menuSaveSchema = z.object({
@@ -119,6 +120,13 @@ const menuDeleteSchema = z.object({
   index: z.number().int().min(0),
 });
 
+const blogSectionSchema = z.object({
+  heading: z.string().trim().optional(),
+  paragraphs: z.array(z.string().trim().min(1)).default([]),
+  imageSrc: z.string().trim().optional(),
+  quote: z.string().trim().optional(),
+});
+
 const blogPostSchema = z.object({
   slug: z.string().trim().min(1),
   title: z.string().trim().min(1),
@@ -127,6 +135,17 @@ const blogPostSchema = z.object({
   coverSrc: z.string().trim().default('/images/bodhgaya/dining/food.webp'),
   coverAlt: z.string().trim().default('Sambodhi Retreat article'),
   tags: z.array(z.string().trim().min(1)),
+  category: z.string().trim().optional(),
+  authorName: z.string().trim().optional(),
+  authorRole: z.string().trim().optional(),
+  readTime: z.string().trim().optional(),
+  publishedDate: z.string().trim().optional(),
+  takeaways: z.array(z.string().trim().min(1)).optional(),
+  sections: z.array(blogSectionSchema).optional(),
+  metaTitle: z.string().trim().optional(),
+  metaKeywords: z.string().trim().optional(),
+  metaDescription: z.string().trim().optional(),
+  featured: z.boolean().optional(),
 });
 
 const blogSaveSchema = z.object({
@@ -322,6 +341,17 @@ export async function PUT(request: Request) {
       coverSrc: input.data.coverSrc || '/images/bodhgaya/dining/food.webp',
       coverAlt: input.data.coverAlt || input.data.title,
       tags: input.data.tags,
+      category: input.data.category || undefined,
+      authorName: input.data.authorName || undefined,
+      authorRole: input.data.authorRole || undefined,
+      readTime: input.data.readTime || undefined,
+      publishedDate: input.data.publishedDate || undefined,
+      takeaways: input.data.takeaways,
+      sections: input.data.sections,
+      metaTitle: input.data.metaTitle || undefined,
+      metaKeywords: input.data.metaKeywords || undefined,
+      metaDescription: input.data.metaDescription || undefined,
+      featured: input.data.featured,
     };
     if (input.index === -1) {
       current.unshift(nextPost);

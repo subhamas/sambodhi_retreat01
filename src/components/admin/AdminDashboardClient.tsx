@@ -319,13 +319,16 @@ export function AdminDashboardClient({
     setUnreadBookingIds((prev) => prev.filter((id) => !ids.includes(id)));
   };
 
-  // Lock background page scroll while an overlay modal is open
+  // Lock background page & sidebar scroll while an overlay modal is open
   useEffect(() => {
     if (!selectedBooking && !contentModal && !userModal) return;
-    const prevOverflow = document.body.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
     document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = prevOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
     };
   }, [selectedBooking, contentModal, userModal]);
 
@@ -935,8 +938,14 @@ export function AdminDashboardClient({
     }
   };
 
+  const isModalOpen = Boolean(selectedBooking || contentModal || userModal);
+
   return (
-    <div className={`${styles.shell} ${sidebarCollapsed ? styles.shellCollapsed : ''}`}>
+    <div
+      className={`${styles.shell} ${sidebarCollapsed ? styles.shellCollapsed : ''} ${
+        isModalOpen ? styles.shellModalOpen : ''
+      }`}
+    >
       {mobileMenuOpen ? (
         <div
           className={styles.mobileBackdrop}
@@ -3294,14 +3303,14 @@ export function AdminDashboardClient({
                   </div>
                 </div>
                 <div className={`${styles.tableWrap} ${styles.desktopOnlyTable}`}>
-                  <table className={styles.table} style={{ minWidth: '840px' }}>
+                  <table className={styles.table} style={{ minWidth: 0, width: '100%' }}>
                     <thead>
                       <tr>
-                        <th style={{ minWidth: '200px' }}>Venue</th>
+                        <th>Venue</th>
                         <th>Property</th>
                         <th>Category</th>
                         <th>Capacity</th>
-                        <th style={{ minWidth: '260px' }}>Description</th>
+                        <th>Description</th>
                         <th>Status</th>
                         <th>Actions</th>
                       </tr>
@@ -3345,7 +3354,7 @@ export function AdminDashboardClient({
                                 })
                               }
                             >
-                              <Pencil size={16} />
+                              <Pencil size={17} />
                               <span>Edit</span>
                             </button>
                           </td>
@@ -3433,12 +3442,12 @@ export function AdminDashboardClient({
                   </div>
                 </div>
                 <div className={`${styles.tableWrap} ${styles.desktopOnlyTable}`}>
-                  <table className={styles.table} style={{ minWidth: '760px' }}>
+                  <table className={styles.table} style={{ minWidth: 0, width: '100%' }}>
                     <thead>
                       <tr>
-                        <th style={{ minWidth: '200px' }}>Experience</th>
+                        <th>Experience</th>
                         <th>Property</th>
-                        <th style={{ minWidth: '300px' }}>Description</th>
+                        <th>Description</th>
                         <th>Status</th>
                         <th>Actions</th>
                       </tr>
@@ -3474,7 +3483,7 @@ export function AdminDashboardClient({
                                 })
                               }
                             >
-                              <Pencil size={16} />
+                              <Pencil size={17} />
                               <span>Edit</span>
                             </button>
                           </td>
@@ -3567,12 +3576,21 @@ export function AdminDashboardClient({
                     <div className={styles.detailList}>
                       {prop.dining.map((d) => (
                         <div key={d.id} className={styles.detailItem}>
-                          <div className={styles.menuCardTop}>
-                            <div className={styles.detailLabel}>{d.name}</div>
+                          <div
+                            className={styles.menuCardTop}
+                            style={{
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              width: '100%',
+                            }}
+                          >
+                            <div className={styles.detailLabel} style={{ flex: 1, minWidth: 0 }}>
+                              {d.name}
+                            </div>
                             <button
                               type="button"
-                              className={styles.btn}
-                              style={{ padding: '0.25rem 0.55rem', fontSize: '0.75rem' }}
+                              className={`${styles.btn} ${styles.btnCompact}`}
+                              style={{ flexShrink: 0 }}
                               onClick={() =>
                                 setContentModal({
                                   type: 'dining_venue',
@@ -3662,17 +3680,19 @@ export function AdminDashboardClient({
                 </div>
 
                 <div className={styles.menuGrid}>
-                  {filteredMenu.map(({ item, originalIndex }) => (
-                    <div
-                      key={`${originalIndex}-${item.group}-${item.name}`}
-                      className={styles.menuCard}
-                    >
-                      <div className={styles.menuCardBody}>
-                        <div className={styles.menuCardTop}>
-                          <div
-                            className={styles.thumbRow}
-                            style={{ flex: 1, minWidth: 0 }}
-                          >
+                  {filteredMenu.map(({ item, originalIndex }) => {
+                    const groupLabel =
+                      data.menuGroups.find((g) => g.id === item.group)?.label ??
+                      item.group.replace('-', ' ');
+                    const descriptionText =
+                      item.description?.trim() || `${item.category} · ${groupLabel}`;
+                    return (
+                      <div
+                        key={`${originalIndex}-${item.group}-${item.name}`}
+                        className={styles.menuCard}
+                      >
+                        <div className={styles.menuCardBody}>
+                          <div className={styles.menuCardTop}>
                             {item.image ? (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img
@@ -3681,27 +3701,38 @@ export function AdminDashboardClient({
                                 className={styles.thumbSm}
                               />
                             ) : null}
-                            <div style={{ minWidth: 0 }}>
+                            <div style={{ flex: 1, minWidth: 0 }}>
                               <div className={styles.menuTitle}>{item.name}</div>
-                              <div className={styles.cardDesc}>{item.category}</div>
+                              <div className={styles.cardDesc} style={{ marginTop: '0.15rem' }}>
+                                {item.category}
+                              </div>
                             </div>
                           </div>
                           <div className={styles.menuPrice}>{item.price}</div>
+                          <div className={styles.menuDesc}>{descriptionText}</div>
                         </div>
-                      </div>
                       <div className={styles.menuCardFooter}>
                         <div className={styles.menuBadges}>
-                          <span
-                            className={`${styles.badge} ${
-                              item.diet === 'veg'
-                                ? styles.badgeSuccess
-                                : item.diet === 'non-veg'
-                                  ? styles.badgeError
-                                  : styles.badgeNeutral
-                            }`}
-                          >
-                            {item.diet}
-                          </span>
+                          {item.diet === 'both' ? (
+                            <>
+                              <span className={`${styles.badge} ${styles.badgeSuccess}`}>
+                                veg
+                              </span>
+                              <span className={`${styles.badge} ${styles.badgeError}`}>
+                                non-veg
+                              </span>
+                            </>
+                          ) : (
+                            <span
+                              className={`${styles.badge} ${
+                                item.diet === 'veg'
+                                  ? styles.badgeSuccess
+                                  : styles.badgeError
+                              }`}
+                            >
+                              {item.diet}
+                            </span>
+                          )}
                           {item.bestseller ? (
                             <span className={`${styles.badge} ${styles.badgeWarning}`}>
                               Bestseller
@@ -3739,7 +3770,8 @@ export function AdminDashboardClient({
                         </div>
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </section>
             </>

@@ -2,16 +2,12 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { NewsletterForm } from '@/components/shared/NewsletterForm';
+import type { ReactNode } from 'react';
 import { BODHGAYA_LEGACY_HOME } from '@/data/properties/legacy-home';
 import {
   LegacyBtnArrow,
-  LegacyCloseIcon,
   LegacyFabCalendarIcon,
   LegacyMapPinSmall,
-  LegacyOverlayArrow,
-  LegacyPhoneIcon,
 } from './LegacyIcons';
 import styles from './LegacyPropertyHome.module.css';
 import inner from './LegacyInnerPages.module.css';
@@ -46,184 +42,9 @@ export function LegacyPageShell({
   children,
 }: LegacyPageShellProps) {
   const config = BODHGAYA_LEGACY_HOME;
-  const closeMenuBtnRef = useRef<HTMLButtonElement>(null);
-  const openMenuBtnRef = useRef<HTMLButtonElement>(null);
-
-  const [stuck, setStuck] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [hotOverlayIdx, setHotOverlayIdx] = useState(0);
-
-  useEffect(() => {
-    const onScroll = () => setStuck(window.scrollY > 60);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    closeMenuBtnRef.current?.focus();
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setMenuOpen(false);
-        openMenuBtnRef.current?.focus();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [menuOpen]);
 
   return (
     <div className={styles.legacyRoot}>
-      <header
-        className={[styles.hdr, stuck || menuOpen ? styles.hdrStuck : '']
-          .filter(Boolean)
-          .join(' ')}
-      >
-        <div className={styles.hdrTop}>
-          <button
-            ref={openMenuBtnRef}
-            type="button"
-            className={styles.menuBtn}
-            aria-expanded={menuOpen}
-            aria-controls="legacy-page-ovl"
-            aria-label="Open menu"
-            onClick={() => setMenuOpen((v) => !v)}
-          >
-            <span className={styles.burgerI} aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </span>
-          </button>
-
-          <Link
-            className={styles.brand}
-            href="/bodhgaya"
-            aria-label="Sambodhi Retreat Bodhgaya, home"
-          >
-            <Image
-              src="/images/logo.webp"
-              alt=""
-              width={74}
-              height={74}
-              className={styles.brandImg}
-              priority
-            />
-          </Link>
-
-          <div className={styles.hdrRight}>
-            <Link className={styles.btnPill} href="/book?property=bodhgaya">
-              Book a stay
-            </Link>
-            <a
-              className={styles.iconBtn}
-              href={config.phonePrimaryHref}
-              aria-label="Call Sambodhi Retreat"
-            >
-              <LegacyPhoneIcon />
-            </a>
-          </div>
-        </div>
-      </header>
-
-      <div
-        className={[styles.ovl, menuOpen ? styles.ovlOpen : '']
-          .filter(Boolean)
-          .join(' ')}
-        id="legacy-page-ovl"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Sambodhi Retreat navigation"
-        aria-hidden={!menuOpen}
-      >
-        <button
-          ref={closeMenuBtnRef}
-          type="button"
-          className={styles.ovlClose}
-          aria-label="Close menu"
-          onClick={() => {
-            setMenuOpen(false);
-            openMenuBtnRef.current?.focus();
-          }}
-        >
-          <LegacyCloseIcon />
-        </button>
-
-        <div className={styles.ovlLeft}>
-          <span className={`${styles.wm} ${styles.wmBranch} ${styles.wmL}`} aria-hidden="true" />
-          <p className={styles.ovlMark}>
-            <Image
-              src="/images/logo.webp"
-              alt="Sambodhi Retreat"
-              width={56}
-              height={56}
-              className={styles.ovlMarkImg}
-            />
-          </p>
-          <a className={styles.ovlTel} href={config.phonePrimaryHref}>
-            {config.phonePrimary}
-          </a>
-
-          <nav className={styles.ovlNav} aria-label="Property Primary">
-            {config.overlayLinks.map((item, idx) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={[
-                  styles.ovlNavLink,
-                  hotOverlayIdx === idx ? styles.ovlNavLinkHot : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-                onMouseEnter={() => setHotOverlayIdx(idx)}
-                onFocus={() => setHotOverlayIdx(idx)}
-                onClick={() => setMenuOpen(false)}
-              >
-                <span className={styles.ovlNum}>{item.num}</span>
-                <span className={styles.ovlWord}>{item.label}</span>
-                <span className={styles.ovlArrow} aria-hidden="true">
-                  <LegacyOverlayArrow />
-                </span>
-              </Link>
-            ))}
-          </nav>
-
-          <div className={styles.ovlFoot}>
-            <Link
-              className={`${styles.btn} ${styles.btnGold}`}
-              href="/book?property=bodhgaya"
-              onClick={() => setMenuOpen(false)}
-            >
-              book a stay
-            </Link>
-          </div>
-        </div>
-
-        <div className={styles.ovlRight} aria-hidden="true">
-          {config.overlayLinks.map((item, idx) => (
-            <div
-              key={item.num}
-              className={[
-                styles.ovlShot,
-                hotOverlayIdx === idx ? styles.ovlShotActive : '',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-            >
-              <Image
-                src={item.image}
-                alt=""
-                fill
-                sizes="50vw"
-                className={styles.ovlShotImg}
-              />
-            </div>
-          ))}
-          <span className={styles.ovlShotScrim} />
-        </div>
-      </div>
-
       <Link
         className={styles.fab}
         href="/book?property=bodhgaya"
@@ -369,69 +190,6 @@ export function LegacyPageShell({
           </section>
         )}
       </main>
-
-      <footer className={styles.ftr}>
-        <span className={`${styles.wm} ${styles.wmLeafbig} ${styles.wmBl}`} aria-hidden="true" />
-        <span className={`${styles.wm} ${styles.wmBranch} ${styles.wmTr}`} aria-hidden="true" />
-
-        <div className={styles.wrap}>
-          <div className={styles.ftrPanel}>
-            <div className={styles.ftrGrid}>
-              <div className={styles.ftrBrandcol}>
-                <p className={styles.ftrMark}>
-                  <Image
-                    src="/images/logo.webp"
-                    alt="Sambodhi Retreat"
-                    width={92}
-                    height={92}
-                    className={styles.ftrMarkImg}
-                  />
-                </p>
-                <p className={styles.ftrBlurb}>
-                  Hathiyar, Bodhgaya, Gaya, Bihar &mdash; 824231, India
-                </p>
-                <p className={styles.ftrBlurb}>
-                  <a href="tel:+917488535210">+91 74885 35210</a> &middot;{' '}
-                  <a href="tel:+917488535208">+91 74885 35208</a>
-                  <br />
-                  <a href="mailto:info@sambodhiretreat.com">info@sambodhiretreat.com</a>
-                </p>
-              </div>
-
-              <nav className={styles.ftrCol} aria-label="Footer Explore">
-                <h2 className={styles.ftrCh}>Explore</h2>
-                {config.footer.exploreLinks.map((item) => (
-                  <Link key={item.href} href={item.href}>
-                    {item.label}
-                  </Link>
-                ))}
-              </nav>
-
-              <nav className={styles.ftrCol} aria-label="Footer Policies">
-                <h2 className={styles.ftrCh}>Policies</h2>
-                {config.footer.policyLinks.map((item) => (
-                  <Link key={item.label} href={item.href}>
-                    {item.label}
-                  </Link>
-                ))}
-              </nav>
-
-              <div className={styles.ftrNewscol}>
-                <h2 className={styles.newsTitle}>Subscribe to the Newsletter</h2>
-                <p className={styles.newsSub}>Stay updated with Sambodhi Retreat news</p>
-                <NewsletterForm variant="light" />
-              </div>
-            </div>
-
-            <div className={styles.ftrBottom}>
-              <p>
-                Copyright &copy; {new Date().getFullYear()}, Sambodhi Retreat | All Rights Reserved
-              </p>
-              <p className={styles.ftrAlt}>{config.altLocationNote}</p>
-            </div>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }

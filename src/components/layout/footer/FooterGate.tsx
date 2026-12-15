@@ -3,15 +3,23 @@
 import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { HomeFooter } from '@/components/home/HomeFooter';
-import { isLegacyShellRoute } from '@/lib/legacy-routes';
+import { FooterSection } from '@/components/legacy-home/FooterSection';
+import {
+  BODHGAYA_LEGACY_HOME,
+  DHANBAD_LEGACY_HOME,
+} from '@/data/properties/legacy-home';
 
-export function FooterGate({ children }: { children: ReactNode }) {
+export function FooterGate({ children }: { children?: ReactNode }) {
+  void children;
   const pathname = usePathname();
   if (pathname === '/') {
     return <HomeFooter />;
   }
-  if (isLegacyShellRoute(pathname)) {
+  if (pathname === '/admin' || pathname?.startsWith('/admin/')) {
     return null;
   }
-  return <>{children}</>;
+  const config = pathname?.startsWith('/dhanbad')
+    ? DHANBAD_LEGACY_HOME
+    : BODHGAYA_LEGACY_HOME;
+  return <FooterSection config={config} />;
 }

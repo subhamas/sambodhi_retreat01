@@ -11,6 +11,7 @@ export interface LiveMenuItem {
   image: string;
   diet: 'veg' | 'non-veg' | 'both';
   bestseller?: boolean;
+  description?: string;
 }
 
 export interface LiveMenuCategoryGroup {
@@ -74,7 +75,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Sushi Special',
     group: 'special-asian',
     price: '₹500',
-    image: '/images/menu-images/volcano-sushi.webp',
+    image: '/images/menu-images/volcano-sushi.jpg',
     diet: 'non-veg',
     bestseller: true,
   },
@@ -83,7 +84,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Sushi Special',
     group: 'special-asian',
     price: '₹499',
-    image: '/images/menu-images/flame-salmon.webp',
+    image: '/images/menu-images/flame-salmon.jpg',
     diet: 'non-veg',
     bestseller: true,
   },
@@ -92,7 +93,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Sushi Special',
     group: 'special-asian',
     price: '₹499',
-    image: '/images/menu-images/veg-sushi.webp',
+    image: '/images/menu-images/veg-sushi.jpg',
     diet: 'veg',
   },
   {
@@ -100,7 +101,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Sushi Special',
     group: 'special-asian',
     price: '₹350',
-    image: '/images/menu-images/dragon-roll.webp',
+    image: '/images/menu-images/dragon-roll.jpg',
     diet: 'non-veg',
   },
   {
@@ -108,7 +109,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Sushi Special',
     group: 'special-asian',
     price: '₹799',
-    image: '/images/menu-images/paneer-tikka-sushi.webp',
+    image: '/images/menu-images/sushi-platter.jpg',
     diet: 'both',
     bestseller: true,
   },
@@ -117,7 +118,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Sea Food',
     group: 'special-asian',
     price: '₹499',
-    image: '/images/menu-images/prawns-masala.webp',
+    image: '/images/menu-images/prawns-masala.jpg',
     diet: 'non-veg',
   },
   {
@@ -125,7 +126,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Asian',
     group: 'special-asian',
     price: '₹350',
-    image: '/images/menu-images/chicken-satay.webp',
+    image: '/images/menu-images/chicken-satay.jpg',
     diet: 'non-veg',
   },
 
@@ -135,7 +136,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Breakfast',
     group: 'cafe-breakfast',
     price: '₹450',
-    image: '/images/menu-images/avocado-toast-with-poached-egg.webp',
+    image: '/images/menu-images/avocado-toast-poached-egg.jpg',
     diet: 'non-veg',
     bestseller: true,
   },
@@ -144,7 +145,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Cafe Items',
     group: 'cafe-breakfast',
     price: '₹150',
-    image: '/images/menu-images/vada-pav.webp',
+    image: '/images/menu-images/vada-pav.jpg',
     diet: 'veg',
   },
   {
@@ -152,7 +153,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Cafe Items',
     group: 'cafe-breakfast',
     price: '₹250',
-    image: '/images/menu-images/paw-bhaji.webp',
+    image: '/images/menu-images/pav-bhaji.jpg',
     diet: 'veg',
   },
   {
@@ -160,7 +161,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Cafe Items',
     group: 'cafe-breakfast',
     price: '₹280',
-    image: '/images/menu-images/veg-club-sandwich.webp',
+    image: '/images/menu-images/veg-club-sandwich.jpg',
     diet: 'veg',
   },
   {
@@ -168,7 +169,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Cafe Items',
     group: 'cafe-breakfast',
     price: '₹299',
-    image: '/images/menu-images/club-sandwich-veg-non-veg.webp',
+    image: '/images/menu-images/non-veg-club-sandwich.jpg',
     diet: 'non-veg',
   },
   {
@@ -176,7 +177,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Cafe Items',
     group: 'cafe-breakfast',
     price: '₹150',
-    image: '/images/menu-images/garlic-naan.webp',
+    image: '/images/menu-images/garlic-bread.jpg',
     diet: 'veg',
   },
 
@@ -186,7 +187,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Tandoor',
     group: 'tandoor-global',
     price: '₹340',
-    image: '/images/menu-images/chicken-malai-tikka.webp',
+    image: '/images/menu-images/chicken-malai-tikka.jpg',
     diet: 'non-veg',
     bestseller: true,
   },
@@ -195,7 +196,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Tandoor',
     group: 'tandoor-global',
     price: '₹340',
-    image: '/images/menu-images/chicken-reshmi-kabab.webp',
+    image: '/images/menu-images/chicken-reshmi-kabab.jpg',
     diet: 'non-veg',
   },
   {
@@ -203,7 +204,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Tandoor',
     group: 'tandoor-global',
     price: '₹320 / ₹580',
-    image: '/images/menu-images/chicken-tandoori-half-full.webp',
+    image: '/images/menu-images/chicken-tandoori.jpg',
     diet: 'non-veg',
     bestseller: true,
   },
@@ -212,7 +213,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Tandoor',
     group: 'tandoor-global',
     price: '₹300',
-    image: '/images/menu-images/paneer-tikka.webp',
+    image: '/images/menu-images/paneer-tikka.jpg',
     diet: 'veg',
     bestseller: true,
   },
@@ -221,7 +222,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Tandoor',
     group: 'tandoor-global',
     price: '₹300',
-    image: '/images/menu-images/mix-veg-kabab.webp',
+    image: '/images/menu-images/mix-veg-kabab.jpg',
     diet: 'veg',
   },
   {
@@ -229,7 +230,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Tandoor',
     group: 'tandoor-global',
     price: '₹90',
-    image: '/images/menu-images/masala-papad.webp',
+    image: '/images/menu-images/masala-papad.jpg',
     diet: 'veg',
   },
   {
@@ -237,7 +238,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Starter',
     group: 'tandoor-global',
     price: '₹350',
-    image: '/images/menu-images/chicken-65.webp',
+    image: '/images/menu-images/chicken-pakora.jpg',
     diet: 'non-veg',
   },
   {
@@ -245,7 +246,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Soup',
     group: 'tandoor-global',
     price: '₹250',
-    image: '/images/menu-images/tom-yum-soup.webp',
+    image: '/images/menu-images/tom-yum-soup.jpg',
     diet: 'both',
   },
   {
@@ -253,7 +254,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Pasta, Pizza, Burger & French Fries',
     group: 'tandoor-global',
     price: '₹350 / ₹400 / ₹450',
-    image: '/images/menu-images/spaghetti-arrabbiata-veg-chicken-prawn.webp',
+    image: '/images/menu-images/spaghetti-arrabbiata.jpg',
     diet: 'both',
   },
   {
@@ -261,7 +262,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Pasta, Pizza, Burger & French Fries',
     group: 'tandoor-global',
     price: '₹400',
-    image: '/images/menu-images/haloomi-cheese-burger.webp',
+    image: '/images/menu-images/halloumi-cheese-burger.jpg',
     diet: 'veg',
   },
 
@@ -271,7 +272,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Veg Indian Delights',
     group: 'indian-mains',
     price: '₹350',
-    image: '/images/menu-images/shahi-paneer.webp',
+    image: '/images/menu-images/shahi-paneer.jpg',
     diet: 'veg',
     bestseller: true,
   },
@@ -280,7 +281,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Veg Indian Delights',
     group: 'indian-mains',
     price: '₹350',
-    image: '/images/menu-images/paneer-tikka-masala.webp',
+    image: '/images/menu-images/paneer-tikka-masala.jpg',
     diet: 'veg',
   },
   {
@@ -288,7 +289,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Veg Indian Delights',
     group: 'indian-mains',
     price: '₹350',
-    image: '/images/menu-images/paneer-lababdar.webp',
+    image: '/images/menu-images/paneer-lababdar.jpg',
     diet: 'veg',
     bestseller: true,
   },
@@ -297,7 +298,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Veg Indian Delights',
     group: 'indian-mains',
     price: '₹350',
-    image: '/images/menu-images/palak-paneer.webp',
+    image: '/images/menu-images/palak-paneer.jpg',
     diet: 'veg',
   },
   {
@@ -305,7 +306,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Veg Indian Delights',
     group: 'indian-mains',
     price: '₹450',
-    image: '/images/menu-images/kaju-korma.webp',
+    image: '/images/menu-images/kaju-korma.jpg',
     diet: 'veg',
   },
   {
@@ -313,7 +314,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Veg Indian Delights',
     group: 'indian-mains',
     price: '₹280',
-    image: '/images/menu-images/paneer-butter-masala.webp',
+    image: '/images/menu-images/paneer-butter-masala.jpg',
     diet: 'veg',
   },
   {
@@ -321,7 +322,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Veg Indian Delights',
     group: 'indian-mains',
     price: '₹260',
-    image: '/images/menu-images/malai-kofta.webp',
+    image: '/images/menu-images/malai-kofta.jpg',
     diet: 'veg',
   },
   {
@@ -329,7 +330,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Veg Indian Delights',
     group: 'indian-mains',
     price: '₹170',
-    image: '/images/menu-images/aloo-jeera.webp',
+    image: '/images/menu-images/aloo-jeera.jpg',
     diet: 'veg',
   },
 
@@ -339,7 +340,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Beverages',
     group: 'beverages-desserts',
     price: '₹70',
-    image: '/images/menu-images/tea.webp',
+    image: '/images/menu-images/tea.jpg',
     diet: 'veg',
   },
   {
@@ -347,7 +348,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Beverages',
     group: 'beverages-desserts',
     price: '₹90',
-    image: '/images/menu-images/regular-coffee.webp',
+    image: '/images/menu-images/regular-coffee.jpg',
     diet: 'veg',
   },
   {
@@ -355,7 +356,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Beverages',
     group: 'beverages-desserts',
     price: '₹120',
-    image: '/images/menu-images/lassi-sweet-salt.webp',
+    image: '/images/menu-images/lassi.jpg',
     diet: 'veg',
   },
   {
@@ -363,7 +364,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Beverages',
     group: 'beverages-desserts',
     price: '₹230',
-    image: '/images/menu-images/fresh-lime-soda-water.webp',
+    image: '/images/menu-images/fresh-lime-soda.jpg',
     diet: 'veg',
   },
   {
@@ -371,7 +372,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Beverages',
     group: 'beverages-desserts',
     price: 'MRP + 5%',
-    image: '/images/menu-images/red-bull.webp',
+    image: '/images/menu-images/red-bull.jpg',
     diet: 'veg',
   },
   {
@@ -379,7 +380,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Beverages',
     group: 'beverages-desserts',
     price: '₹50 + 5%',
-    image: '/images/menu-images/mineral-water.webp',
+    image: '/images/menu-images/mineral-water.jpg',
     diet: 'veg',
   },
   {
@@ -387,7 +388,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Sweets & Dessert',
     group: 'beverages-desserts',
     price: '₹140',
-    image: '/images/menu-images/gulab-jamun.webp',
+    image: '/images/menu-images/gulab-jamun.jpg',
     diet: 'veg',
     bestseller: true,
   },
@@ -396,7 +397,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Sweets & Dessert',
     group: 'beverages-desserts',
     price: '₹350',
-    image: '/images/menu-images/choco-lava-cake.webp',
+    image: '/images/menu-images/choco-lava-cake.jpg',
     diet: 'veg',
     bestseller: true,
   },
@@ -405,7 +406,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Sweets & Dessert',
     group: 'beverages-desserts',
     price: '₹280',
-    image: '/images/menu-images/brownie-with-ice-cream.webp',
+    image: '/images/menu-images/brownie-ice-cream.jpg',
     diet: 'veg',
   },
 ];

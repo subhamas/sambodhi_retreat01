@@ -266,6 +266,29 @@ export const BODHGAYA_PROPERTY: Property = {
       verifiedAt: '2026-12-06',
       verifiedBy: 'Phase 5 Batch 3',
     },
+    {
+      id: 'bamboo-cafe',
+      property: 'bodhgaya',
+      name: 'Bamboo Cafe',
+      description:
+        'An open, laid-back garden café at Sambodhi Retreat Bodhgaya serving freshly brewed coffee, artisanal teas, light bites, and refreshing coolers.',
+      digitalMenuUrl: '/bodhgaya/dining/menu',
+      images: [
+        {
+          src: '/images/bodhgaya/dining/coffee.webp',
+          alt: 'Bamboo Cafe coffee and refreshments at Sambodhi Retreat Bodhgaya',
+          property: 'bodhgaya',
+          verificationStatus: 'verified',
+          sourceReference: 'New_img/gallary/coffee.jpeg',
+          verifiedAt: '2026-12-11',
+          verifiedBy: 'Admin Request',
+        },
+      ],
+      verificationStatus: 'verified',
+      sourceReference: 'Admin Request',
+      verifiedAt: '2026-12-11',
+      verifiedBy: 'Admin Request',
+    },
   ],
   experiences: [
     {
