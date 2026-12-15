@@ -1,3 +1,22 @@
+# v13.0 — Admin Panel Redesign, Dynamic Cookie Config, Blog & Dining Upgrades, and Unified Navigation
+
+Complete overhaul of the `/admin` operational console, dynamic cookie & device telemetry configuration, 2-column editorial blog experience, dining & menu image refresh, and unified public navigation/footer shells.
+
+## Admin Panel (`/admin`)
+- **Layout, Theme & Self-Hosted `Inter` Typography:** Redesigned `AdminDashboardClient.tsx`, `AdminDashboard.module.css`, and `AdminLoginForm.tsx` with a `270px` sticky sidebar (user avatar & sign-out footer), `70px` sticky topbar (title, breadcrumb, `View Public Site`), 4-column KPI cards with icon chips, balanced `2fr 1fr` overview split, RBAC summary cards, and responsive mobile card lists for Rooms, Event Venues, Experiences, and Blog Posts. Loaded self-hosted `Inter` (`400`, `500`, `600`, `700`) `.woff2` files in `src/app/admin/layout.tsx` while keeping the emerald green color palette.
+- **Overlay Scroll Lock & Mobile Polish:** Locked `body` and `html` scroll when modals are open (`.shellModalOpen`), fixed Social Channels URL wrapping in `.detailItem` / `.detailValue`, aligned Dining Venues `Edit` buttons to the right, and standardized `16px–17px` `<Pencil />` icons with `Edit` labels.
+- **Event Venues, Experiences & Menu Editing:** Added `EventVenueOverride` and `ExperienceOverride` to `src/lib/cms-overrides.ts`, `update_event_venue` and `update_experience` handlers in `PUT /api/admin/content`, and `EventVenueEditForm` / `ExperienceEditForm` in `AdminContentModals.tsx`. Added custom dish `description` support (`LiveMenuItem.description`), redesigned Admin Menu cards with a dedicated price badge, and replaced `both` diet tags with separate `veg` and `non-veg` tags across both the admin panel and `LiveMenuClient.tsx`.
+- **Dynamic Cookie & Device Telemetry Config:** Added `src/lib/cookie-config.ts`, `GET /api/cookie-config`, `update_cookie_config` in `PUT /api/admin/content`, and the **Dynamic Cookie & Device Telemetry Configuration** card in the `Cloudflare D1 & Telemetry` tab. Updated `CookieConsentBanner.tsx` to sync banner copy, `Max-Age`, config version, and device telemetry (`deviceType`, `viewportWidth`, `connectionType`, `reducedMotion`, `timezone`, `landingPath`) dynamically.
+
+## Public Pages, Blog, Dining & Cleanup
+- **Blog Post Redesign (`/blog/[slug]`) & Editor:** Redesigned `src/app/blog/[slug]/page.tsx` and `BlogPage.module.css` into a 2-column layout with category badge, author metadata, Key Takeaways box, structured content sections (headings, paragraphs, inline images, callout quotes), `#Tag` topics row, author bio card, sticky `BlogStayEnquiryCard` consultation form, and related stories. Upgraded `BlogPostEditForm` (`modalWide`) to author all sections, takeaways, and SEO metadata.
+- **Dining & Menu Assets:** Added **Bamboo Cafe** to `src/data/properties/bodhgaya.ts` and `/bodhgaya/dining`, updated `/dhanbad/dining` to match `/bodhgaya/dining`'s 3-section editorial layout (featuring **Bit & Bits Café**), downloaded 40 unique real food images into `public/images/menu-images/`, and removed 223 unreferenced menu images.
+- **Unified Nav & Footer:** Updated `Header.tsx` to render `<HomeNav />` across all public pages (hiding on `/admin`) and `FooterGate.tsx` to render `<FooterSection />` across all pages except `/` (`<HomeFooter />`) and `/admin`. Removed duplicate headers/footers from `EditorialPageShell.tsx`, `LegacyPropertyHome.tsx`, and `LegacyPageShell.tsx`, and deleted unused `Header.module.css`.
+- **404 Not Found Page:** Redesigned `src/app/not-found.tsx` and `src/app/not-found.module.css` with an editorial 2-column sanctuary card, destination cards, and grounds photography.
+- **Verification:** Verified with `npm test` (8 suites, 38/38 tests passed), `npm run typecheck` (0 errors), `npm run lint` (0 warnings/errors), and `npm run build` (63/63 routes compiled).
+
+---
+
 # v12.0 — Next.js Multi-Property Platform, Editorial Redesign & Self-Hosted Fonts
 
 Complete migration and redesign of the Sambodhi Retreat website on Next.js 15 App Router (`src/app/`), unifying the main landing page (`/`), property estates (`/bodhgaya` & `/dhanbad`), shared editorial/legal pages, interactive dining menu, and booking flow.
