@@ -47,13 +47,13 @@ describe('Batch 5 Shared, Blog & Legal Pages', () => {
 
     const p = render(<PrivacyPolicyPage />);
     expect(
-      screen.getByText(/Full Legacy Privacy Policy Pending Owner Review/i)
+      screen.getByRole('heading', { level: 1, name: /Privacy\s*Policy/i })
     ).toBeInTheDocument();
     p.unmount();
 
     const t = render(<TermsPage />);
     expect(
-      screen.getByText(/Full Legacy Terms & Conditions Pending Owner Review/i)
+      screen.getByRole('heading', { level: 1, name: /Terms\s*&\s*Conditions/i })
     ).toBeInTheDocument();
     t.unmount();
 

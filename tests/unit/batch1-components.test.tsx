@@ -18,16 +18,12 @@ vi.mock('next/navigation', () => ({
 }));
 
 describe('Batch 1 Global Components', () => {
-  it('renders Header with primary nav and toggles accessible mobile drawer', () => {
+  it('renders Header with logo-only home link', () => {
     render(<Header />);
     expect(screen.getByRole('banner')).toBeInTheDocument();
-    const openBtn = screen.getByRole('button', { name: 'Open navigation menu' });
-    fireEvent.click(openBtn);
-    expect(screen.getByRole('dialog', { name: 'Site navigation' })).toBeInTheDocument();
-    fireEvent.keyDown(window, { key: 'Escape' });
     expect(
-      screen.queryByRole('dialog', { name: 'Site navigation' })
-    ).not.toBeInTheDocument();
+      screen.getByRole('link', { name: 'Sambodhi Retreat, home' })
+    ).toHaveAttribute('href', '/');
   });
 
   it('renders Footer with Bodhgaya, Dhanbad contacts, legal links, and newsletter', () => {

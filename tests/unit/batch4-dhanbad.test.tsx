@@ -47,7 +47,9 @@ describe('Batch 4 Dhanbad Data & Pages', () => {
     unmount();
 
     const d = render(<DhanbadDiningPage />);
-    expect(screen.getAllByText('Bit & Bits Café').length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole('heading', { name: /Bit & Bits Café/i })
+    ).toBeInTheDocument();
     d.unmount();
 
     const e = render(<DhanbadExperiencesPage />);
