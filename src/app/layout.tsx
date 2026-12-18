@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 import { Footer } from '@/components/layout/footer/Footer';
 import { FooterGate } from '@/components/layout/footer/FooterGate';
 import { Header } from '@/components/layout/header/Header';
+import { LoadingCurtain } from '@/components/layout/LoadingCurtain';
 import { SiteMotionController } from '@/components/layout/SiteMotionController';
 import { CookieConsentBanner } from '@/components/shared/CookieConsentBanner';
 import { SITE_URL } from '@/lib/constants';
@@ -54,6 +55,7 @@ export default function RootLayout({
         <a href="#main" className="skip-link">
           Skip to main content
         </a>
+        <LoadingCurtain />
         <SiteMotionController />
         <Header />
         <div id="main">{children}</div>

@@ -1,47 +1,208 @@
-.overviewSection {
-  position: relative;
-  padding: clamp(4.5rem, 8vw, 7.5rem) clamp(1.25rem, 4vw, 3.5rem) clamp(5.5rem, 9vw, 8.5rem);
+.page {
   background-color: #f2eee8;
   color: #12241e;
+  overflow-x: clip;
 }
 
 .wrap {
-  max-width: 76rem;
+  max-width: 82rem;
   margin-inline: auto;
-}
-
-.overviewGrid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: clamp(2.25rem, 5vw, 4.5rem);
-  align-items: center;
-}
-
-@media (min-width: 960px) {
-  .overviewGrid {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
-.frame {
-  position: relative;
-  aspect-ratio: 4 / 5;
-  width: 100%;
-  border-radius: 1rem;
-  overflow: hidden;
-  border: 1px solid rgba(18, 36, 30, 0.14);
-  background-color: #17291e;
+  padding-inline: clamp(1.25rem, 5vw, 4.5rem);
 }
 
 .coverImg {
   object-fit: cover;
+  object-position: center;
+}
+
+/* =========================================================
+   1. INSET FULL-BLEED HERO (hoteldutassosorrento.com)
+   ========================================================= */
+.heroSection {
+  background-color: #f2eee8;
+  padding: clamp(5rem, 8.5vh, 6.25rem) clamp(1rem, 2.5vw, 2.5rem)
+    clamp(1rem, 2.5vw, 2.5rem);
+  min-height: 100svh;
+  display: flex;
+}
+
+.heroFrame {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  min-height: clamp(460px, 78svh, 840px);
+  overflow: hidden;
+  background-color: #17291e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.heroImg {
+  object-fit: cover;
+  object-position: center;
+  animation: heroRevealScale 1.4s cubic-bezier(0.19, 1, 0.22, 1) forwards;
+}
+
+@keyframes heroRevealScale {
+  from {
+    transform: scale(1.06);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.heroScrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(18, 36, 30, 0.28) 0%,
+    rgba(18, 36, 30, 0.44) 52%,
+    rgba(18, 36, 30, 0.68) 100%
+  );
+  pointer-events: none;
+}
+
+.heroCenter {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  padding-inline: 1.5rem;
+  max-width: 58rem;
+}
+
+.heroEyebrow {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #c6a667;
+}
+
+.heroTitle {
+  margin: 0;
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(2.5rem, 5.2vw, 5rem);
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #faf9f5;
+}
+
+.scrollCue {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(1.5rem, 4vh, 2.5rem);
+  transform: translateX(-50%);
+  z-index: 2;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  text-decoration: none;
+  color: #faf9f5;
+}
+
+.scrollCircle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(198, 166, 103, 0.78);
+  transition:
+    transform 0.35s cubic-bezier(0.19, 1, 0.22, 1),
+    background-color 0.35s ease;
+}
+
+.scrollCue:hover .scrollCircle {
+  transform: translateY(4px);
+  background-color: rgba(198, 166, 103, 0.2);
+}
+
+.scrollLabel {
+  font-family: var(--font-sans);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(250, 249, 245, 0.88);
+}
+
+/* =========================================================
+   2. CENTERED EDITORIAL INTRO QUOTE
+   ========================================================= */
+.introSection {
+  background-color: #f2eee8;
+  padding: clamp(3.5rem, 6vw, 5.5rem) clamp(1.25rem, 5vw, 4.5rem)
+    clamp(4.5rem, 9vw, 8rem);
+}
+
+.introWrap {
+  max-width: 46rem;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.introLead {
+  margin: 0;
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(1.45rem, 2.5vw, 2.2rem);
+  font-weight: 400;
+  line-height: 1.48;
+  color: #12241e;
+}
+
+/* =========================================================
+   3. DETAILS SPLIT + ACCORDIONS & CTA (Warm White Surface)
+   ========================================================= */
+.detailsSection {
+  background-color: #faf9f5;
+  padding-block: clamp(4.5rem, 8vw, 7.5rem);
+}
+
+.detailsGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(2.5rem, 6vw, 6rem);
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .detailsGrid {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  }
+}
+
+.portraitFrame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  background-color: #17291e;
+}
+
+.narrativeCol {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(2.25rem, 5vw, 4rem);
+}
+
+.narrativeTextWrap {
+  max-width: 34rem;
 }
 
 .eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 0.65rem;
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -56,288 +217,634 @@
   background-color: #a98a4a;
 }
 
-.heading {
+.sectionHeading {
   margin: 0 0 1.25rem;
   font-family: var(--font-display, Georgia, serif);
-  font-size: clamp(2.1rem, 4vw, 3.35rem);
+  font-size: clamp(2rem, 3.6vw, 3.1rem);
   font-weight: 400;
-  line-height: 1.06;
+  line-height: 1.08;
   letter-spacing: -0.015em;
   color: #12241e;
 }
 
-.heading em {
+.sectionHeading em {
   font-style: italic;
   color: #284b39;
 }
 
 .body {
-  margin: 0 0 1.75rem;
+  margin: 0;
   font-size: 0.98rem;
-  line-height: 1.75;
+  line-height: 1.78;
   color: #4e5c52;
 }
 
-.specList {
-  list-style: none;
-  margin: 0 0 2rem;
-  padding: 0;
-  border-top: 1px solid rgba(18, 36, 30, 0.14);
-}
-
-.specList li {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 1rem;
-  padding: 0.85rem 0;
-  border-bottom: 1px solid rgba(18, 36, 30, 0.14);
-}
-
-.specKey {
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: #a98a4a;
-}
-
-.specVal {
-  font-family: var(--font-display, Georgia, serif);
-  font-size: 1.25rem;
-  font-weight: 500;
-  color: #12241e;
-}
-
-.actionsRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.9rem;
-}
-
-.btnPrimary {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.85rem 1.7rem;
-  border-radius: 999px;
-  background-color: #17291e;
-  color: #faf9f5;
-  font-size: 0.76rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: background-color 0.25s ease;
-}
-
-.btnPrimary:hover {
-  background-color: #284b39;
-}
-
-.btnPrimary svg {
-  width: 15px;
-  height: auto;
-  flex-shrink: 0;
-}
-
-.btnGhost {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0.85rem 1.55rem;
-  border-radius: 999px;
-  border: 1px solid rgba(18, 36, 30, 0.28);
-  color: #12241e;
-  font-size: 0.76rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: border-color 0.25s ease, background-color 0.25s ease;
-}
-
-.btnGhost:hover {
-  border-color: #17291e;
-  background-color: rgba(18, 36, 30, 0.05);
-}
-
-/* Sage Amenities Band */
-.amenitiesSection {
+.landscapeFrame {
   position: relative;
-  background-color: #cfd3bd;
-  color: #12241e;
-  padding: clamp(5rem, 9vw, 8rem) clamp(1.25rem, 4vw, 3.5rem) clamp(5.5rem, 9vw, 8.5rem);
-}
-
-.curveTop {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -1px;
-  line-height: 0;
-  pointer-events: none;
-  transform: rotate(180deg);
-}
-
-.curveTop svg {
   width: 100%;
-  height: clamp(36px, 5vw, 68px);
-  display: block;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  background-color: #17291e;
 }
 
-.curveCream path {
-  fill: #f2eee8;
-}
-
-.curveSage path {
-  fill: #cfd3bd;
-}
-
-.amenitiesSplit {
+/* Lower Accordions + CTA */
+.accordionsGrid {
+  margin-top: clamp(3.5rem, 6vw, 5.5rem);
   display: grid;
   grid-template-columns: 1fr;
-  gap: clamp(2rem, 4.5vw, 4rem);
+  gap: clamp(2.5rem, 5vw, 5rem);
   align-items: start;
 }
 
 @media (min-width: 900px) {
-  .amenitiesSplit {
-    grid-template-columns: 0.85fr 1.15fr;
+  .accordionsGrid {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
   }
 }
 
-.amenitiesList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: 1fr;
-  border-top: 1px solid rgba(18, 36, 30, 0.18);
+.accordionsList {
+  border-top: 2px solid #17291e;
 }
 
-@media (min-width: 600px) {
-  .amenitiesList {
-    grid-template-columns: repeat(2, 1fr);
-    column-gap: 2rem;
-  }
+.accordionItem {
+  border-bottom: 2px solid #17291e;
 }
 
-.amenitiesList li {
-  padding: 0.85rem 0;
-  border-bottom: 1px solid rgba(18, 36, 30, 0.18);
-  font-size: 0.94rem;
+.accordionTrigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 0;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  text-align: left;
   color: #12241e;
 }
 
-/* Forest Green Related Rooms Band */
-.relatedSection {
-  position: relative;
-  background-color: #17291e;
-  color: #faf9f5;
-  padding: clamp(5rem, 9vw, 8rem) clamp(1.25rem, 4vw, 3.5rem);
-}
-
-.relatedHeading {
-  margin: 0 0 2.5rem;
+.accordionTitle {
   font-family: var(--font-display, Georgia, serif);
-  font-size: clamp(2.1rem, 4vw, 3.35rem);
+  font-size: clamp(1.25rem, 1.8vw, 1.6rem);
   font-weight: 400;
-  line-height: 1.06;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.accordionIconBox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #c6a667;
+  color: #12241e;
+  flex-shrink: 0;
+  transition:
+    background-color 0.5s cubic-bezier(0.19, 1, 0.22, 1),
+    border-color 0.5s cubic-bezier(0.19, 1, 0.22, 1),
+    color 0.5s cubic-bezier(0.19, 1, 0.22, 1),
+    transform 0.6s cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.accordionItemOpen .accordionIconBox {
+  background-color: #17291e;
+  border-color: #17291e;
   color: #faf9f5;
+  transform: rotate(180deg);
 }
 
-.relatedHeading em {
-  font-style: italic;
-  color: #c6a667;
-}
-
-.relatedGrid {
+.accordionPanel {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: clamp(1.5rem, 3vw, 2.25rem);
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.7s cubic-bezier(0.19, 1, 0.22, 1);
 }
 
-@media (min-width: 720px) {
-  .relatedGrid {
-    grid-template-columns: repeat(3, 1fr);
+.accordionItemOpen .accordionPanel {
+  grid-template-rows: 1fr;
+}
+
+.accordionPanelInner {
+  overflow: hidden;
+}
+
+.accordionBodyList {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 1.4rem;
+  display: grid;
+  gap: 0.55rem;
+  font-size: 0.94rem;
+  line-height: 1.6;
+  color: #4e5c52;
+}
+
+.ctaCol {
+  display: flex;
+  justify-content: flex-start;
+}
+
+@media (min-width: 900px) {
+  .ctaCol {
+    justify-content: center;
+    padding-top: 1rem;
   }
 }
 
-.relatedCard {
-  border-radius: 1rem;
-  overflow: hidden;
-  border: 1px solid rgba(250, 249, 245, 0.14);
-  background-color: rgba(18, 36, 30, 0.65);
+.ctaCard {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
+  gap: 1.25rem;
 }
 
-.relatedMedia {
-  position: relative;
-  aspect-ratio: 4 / 3;
-  width: 100%;
-  overflow: hidden;
-}
-
-.relatedBody {
-  padding: 1.5rem;
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-}
-
-.relatedTitle {
-  margin: 0 0 0.6rem;
+.ctaPriceLabel {
+  margin: 0;
   font-family: var(--font-display, Georgia, serif);
-  font-size: 1.55rem;
-  font-weight: 400;
+  font-size: 1.45rem;
+  color: #12241e;
+}
+
+.bookRoomBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 1rem;
+  text-decoration: none;
+  color: #12241e;
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.bookRoomSquare {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border: 1px solid #c6a667;
+  color: #12241e;
+  transition:
+    background-color 0.45s cubic-bezier(0.19, 1, 0.22, 1),
+    border-color 0.45s ease,
+    color 0.45s ease;
+}
+
+.bookRoomSquare svg {
+  width: 18px;
+  height: auto;
+}
+
+.bookRoomBtn:hover .bookRoomSquare {
+  background-color: #17291e;
+  border-color: #17291e;
   color: #faf9f5;
 }
 
-.relatedSummary {
-  margin: 0 0 1.25rem;
-  font-size: 0.9rem;
-  line-height: 1.65;
-  color: rgba(250, 249, 245, 0.8);
-  flex: 1;
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #6b4f1d;
+  text-decoration: none;
 }
 
-.relatedFoot {
+.backLink:hover {
+  color: #17291e;
+}
+
+/* =========================================================
+   4. CONTINUOUS GALLERY MARQUEE + LIGHTBOX
+   ========================================================= */
+.gallerySection {
+  background-color: #faf9f5;
+  padding-block: 0 clamp(4rem, 7vw, 6.5rem);
+  overflow: hidden;
+}
+
+.marqueeOuter {
+  width: 100%;
+  overflow: hidden;
+  padding-inline: 1.25vw;
+}
+
+.marqueeTrack {
+  display: flex;
+  align-items: stretch;
+  gap: clamp(0.75rem, 1.25vw, 1.25rem);
+  width: max-content;
+  animation: marqueeScroll 48s linear infinite;
+}
+
+.marqueeOuter:hover .marqueeTrack {
+  animation-play-state: paused;
+}
+
+@keyframes marqueeScroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.marqueeCard {
+  position: relative;
+  height: clamp(220px, 21.25vw, 340px);
+  flex-shrink: 0;
+  border: 0;
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  background-color: #17291e;
+}
+
+.marqueeCardPortrait {
+  width: clamp(155px, 15vw, 240px);
+}
+
+.marqueeCardLandscape {
+  width: clamp(270px, 26.25vw, 420px);
+}
+
+.marqueeActionWrap {
+  display: flex;
+  justify-content: center;
+  margin-top: clamp(2.5rem, 5vw, 4.5rem);
+}
+
+.viewPicturesBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 1rem;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  color: #12241e;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.viewPicturesSquare {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border: 1px solid #c6a667;
+  color: #12241e;
+  transition:
+    background-color 0.4s ease,
+    border-color 0.4s ease,
+    color 0.4s ease;
+}
+
+.viewPicturesBtn:hover .viewPicturesSquare {
+  background-color: #17291e;
+  border-color: #17291e;
+  color: #faf9f5;
+}
+
+/* Lightbox */
+.lightboxBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(18, 36, 30, 0.92);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.lightboxInner {
+  position: relative;
+  width: min(92vw, 1080px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.lightboxFrame {
+  position: relative;
+  width: 100%;
+  height: min(74vh, 680px);
+}
+
+.lightboxImg {
+  object-fit: contain;
+}
+
+.lightboxClose,
+.lightboxNav {
+  position: absolute;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(198, 166, 103, 0.6);
+  background: rgba(18, 36, 30, 0.8);
+  color: #faf9f5;
+  cursor: pointer;
+}
+
+.lightboxClose {
+  top: -0.75rem;
+  right: -0.25rem;
+}
+
+.lightboxPrev {
+  left: 0.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.lightboxNext {
+  right: 0.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.lightboxCaption {
+  margin: 0;
+  font-size: 0.84rem;
+  letter-spacing: 0.06em;
+  color: rgba(250, 249, 245, 0.84);
+  text-align: center;
+}
+
+/* =========================================================
+   5. OTHER ROOMS CAROUSEL (VIEW other ROOMS)
+   ========================================================= */
+.otherRoomsSection {
+  background-color: #faf9f5;
+  padding: clamp(2.5rem, 5vw, 4rem) 0 clamp(5rem, 9vw, 8rem);
+}
+
+.carouselWrapper {
+  position: relative;
+}
+
+.carouselHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.25rem;
+  margin-bottom: clamp(1.75rem, 3.5vw, 2.75rem);
+}
+
+.otherRoomsTitle {
+  margin: 0;
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(2.1rem, 4.2vw, 3.85rem);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #12241e;
+}
+
+.otherRoomsTitle em {
+  font-style: italic;
+  text-transform: lowercase;
+  color: #a98a4a;
+}
+
+.carouselControls {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.carouselBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(18, 36, 30, 0.25);
+  background-color: #faf9f5;
+  color: #12241e;
+  cursor: pointer;
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease;
+}
+
+.carouselBtn:hover {
+  background-color: #17291e;
+  border-color: #17291e;
+  color: #faf9f5;
+}
+
+.carouselViewport {
+  overflow: hidden;
+  width: 100%;
+}
+
+.carouselTrack {
+  display: flex;
+  align-items: stretch;
+  will-change: transform;
+}
+
+.carouselSlide {
+  flex: 0 0 calc((100% - 2.5rem) / 3);
+  margin-right: 1.25rem;
+}
+
+@media (max-width: 1080px) {
+  .carouselSlide {
+    flex: 0 0 calc((100% - 1.25rem) / 2);
+  }
+}
+
+@media (max-width: 680px) {
+  .carouselSlide {
+    flex: 0 0 84%;
+  }
+}
+
+.otherRoomCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: clamp(320px, 34vw, 420px);
+  overflow: hidden;
+  border: 1px solid rgba(169, 138, 74, 0.45);
+  background-color: #17291e;
+  text-decoration: none;
+  color: #faf9f5;
+}
+
+.otherRoomBgImg {
+  object-fit: cover;
+  object-position: center;
+  transition: transform 0.75s cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.otherRoomCard:hover .otherRoomBgImg {
+  transform: scale(1.06);
+}
+
+.otherRoomScrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    rgba(18, 36, 30, 0.14) 0%,
+    rgba(18, 36, 30, 0.42) 45%,
+    rgba(18, 36, 30, 0.88) 100%
+  );
+  pointer-events: none;
+}
+
+.otherRoomContent {
+  position: relative;
+  z-index: 2;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.otherRoomTop {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding-top: 1rem;
-  border-top: 1px solid rgba(250, 249, 245, 0.12);
 }
 
-.relatedPrice {
-  font-family: var(--font-display, Georgia, serif);
-  font-size: 1.3rem;
+.otherRoomCategory {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
   color: #c6a667;
 }
 
-.relatedLink {
+.otherRoomOccupancy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.72rem;
+  color: rgba(250, 249, 245, 0.84);
+}
+
+.otherRoomName {
+  margin: 0;
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(1.35rem, 1.8vw, 1.7rem);
+  font-weight: 400;
+  line-height: 1.15;
+  color: #faf9f5;
+}
+
+.otherRoomFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.65rem;
+  margin-top: 0.25rem;
+  border-top: 1px solid rgba(250, 249, 245, 0.22);
+}
+
+.otherRoomPrice {
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: rgba(250, 249, 245, 0.9);
+}
+
+.otherRoomArrow {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
   font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #faf9f5;
-  text-decoration: none;
-}
-
-.relatedLink:hover {
   color: #c6a667;
 }
 
-.relatedLink svg {
-  width: 22px;
+.otherRoomArrow svg {
+  width: 14px;
   height: auto;
-  flex-shrink: 0;
+  transition: transform 0.35s cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.otherRoomCard:hover .otherRoomArrow svg {
+  transform: translateX(4px);
+}
+
+.carouselDots {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.75rem;
+}
+
+.carouselDot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border-radius: 50%;
+  border: 0;
+  background-color: rgba(18, 36, 30, 0.24);
+  cursor: pointer;
+  transition:
+    width 0.3s ease,
+    border-radius 0.3s ease,
+    background-color 0.3s ease;
+}
+
+.carouselDotActive {
+  width: 24px;
+  border-radius: 999px;
+  background-color: #a98a4a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heroImg {
+    animation: none;
+  }
+
+  .marqueeOuter {
+    overflow-x: auto;
+  }
+
+  .marqueeTrack {
+    animation: none;
+  }
+
+  .accordionPanel,
+  .accordionIconBox,
+  .bookRoomSquare,
+  .viewPicturesSquare,
+  .otherRoomBox,
+  .scrollCircle {
+    transition: none;
+  }
 }

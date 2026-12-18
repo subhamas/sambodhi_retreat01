@@ -12,6 +12,9 @@ import {
 import type {
   EventVenue,
   Experience,
+  Gallery3DSettings,
+  GalleryZoneConfig,
+  MediaAsset,
   Property,
   PropertySlug,
   Room,
@@ -48,6 +51,19 @@ export type BlogPostIndexItem = {
   featured?: boolean;
 };
 
+export interface GalleryImageOverride {
+  id?: string;
+  src: string;
+  title?: string;
+  description?: string;
+  alt: string;
+  category?: string;
+  zone?: string;
+  order?: number;
+  published?: boolean;
+  display3d?: Gallery3DSettings;
+}
+
 export interface PropertyOverride {
   name?: string;
   tagline?: string;
@@ -57,6 +73,34 @@ export interface PropertyOverride {
   emails?: string[];
   address?: string;
   heroImageSrc?: string;
+  gallery?: GalleryImageOverride[];
+  galleryZones?: GalleryZoneConfig[];
+}
+
+export const DEFAULT_GALLERY_ZONES: GalleryZoneConfig[] = [
+  { id: 'grounds', label: 'Grounds & Gardens', order: 0 },
+  { id: 'cottages', label: 'Cottages & Stays', order: 1 },
+  { id: 'dining', label: 'Dining & Lounge', order: 2 },
+  { id: 'events', label: 'Venues & Gatherings', order: 3 },
+];
+
+export function createStableGalleryId(
+  slug: PropertySlug,
+  src: string,
+  index: number
+): string {
+  const input = `${slug}:${src}:${index}`;
+  let hash = 2166136261;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `gal-${slug}-${(hash >>> 0).toString(36)}`;
+}
+
+export function generateNewGalleryId(slug: PropertySlug): string {
+  const rand = Math.random().toString(36).slice(2, 7);
+  return `gal-${slug}-${Date.now().toString(36)}-${rand}`;
 }
 
 export interface RoomOverride {
@@ -308,12 +352,16 @@ export async function saveCmsOverrides(
   return { backend: 'local-file' };
 }
 
-export function applyOverridesToContent(state: CmsOverridesState): {
+export function applyOverridesToContent(
+  state: CmsOverridesState,
+  options?: { includeUnpublished?: boolean }
+): {
   properties: Property[];
   menuItems: LiveMenuItem[];
   blogPosts: BlogPostIndexItem[];
   socialLinks: SocialLinksMap;
 } {
+  const includeUnpublished = options?.includeUnpublished ?? false;
   const baseProperties: Property[] = [BODHGAYA_PROPERTY, DHANBAD_PROPERTY];
 
   const properties = baseProperties.map((prop) => {
@@ -342,6 +390,34 @@ export function applyOverridesToContent(state: CmsOverridesState): {
         emails: propOverride?.emails ?? prop.contact.emails,
         address: propOverride?.address ?? prop.contact.address,
       },
+      gallery: (() => {
+        const rawGallery: Array<GalleryImageOverride | MediaAsset> =
+          propOverride?.gallery ?? prop.gallery;
+        const normalized: MediaAsset[] = rawGallery.map((g, idx) => ({
+          id: g.id || createStableGalleryId(prop.slug, g.src, idx),
+          src: g.src,
+          title: g.title || g.alt,
+          description: g.description,
+          alt: g.alt,
+          category: g.category || 'grounds',
+          zone: g.zone || g.category || 'grounds',
+          order: typeof g.order === 'number' ? g.order : idx,
+          published: g.published !== false,
+          display3d: g.display3d,
+          property: prop.slug,
+          verificationStatus:
+            'verificationStatus' in g && g.verificationStatus
+              ? g.verificationStatus
+              : ('verified' as const),
+        }));
+        normalized.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+        return includeUnpublished
+          ? normalized
+          : normalized.filter((item) => item.published !== false);
+      })(),
+      galleryZones: (propOverride?.galleryZones ?? DEFAULT_GALLERY_ZONES)
+        .slice()
+        .sort((a, b) => a.order - b.order),
       rooms: prop.rooms.map((room) => {
         const roomOverride = state.rooms[`${prop.slug}:${room.id}`];
         if (!roomOverride) return room;

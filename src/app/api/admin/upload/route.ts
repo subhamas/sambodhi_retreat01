@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getAdminSession } from '@/lib/admin-auth';
+import { canRoleEditContent } from '@/lib/admin-users';
 
 const ALLOWED_TYPES = new Set([
   'image/webp',
@@ -32,6 +33,12 @@ export async function POST(request: Request) {
   const session = await getAdminSession();
   if (!session) {
     return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
+  }
+  if (!canRoleEditContent(session.role)) {
+    return NextResponse.json(
+      { ok: false, error: 'Forbidden: read-only role cannot upload media.' },
+      { status: 403 }
+    );
   }
 
   let formData: FormData;

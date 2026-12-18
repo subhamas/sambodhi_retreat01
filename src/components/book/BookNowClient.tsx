@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { CustomCursor } from '@/components/legacy-home/CustomCursor';
 import { FooterSection } from '@/components/legacy-home/FooterSection';
 import { LegacyPhoneIcon } from '@/components/legacy-home/LegacyIcons';
@@ -40,7 +40,23 @@ function getNightCount(checkIn: string, checkOut: string): number {
   return diff > 0 ? diff : 0;
 }
 
+function parseLightLuminance(bg: string): boolean | null {
+  const match = bg.match(/rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)/);
+  if (!match) return null;
+  const alpha = match[4] !== undefined ? parseFloat(match[4]) : 1;
+  if (alpha === 0) return null;
+  const r = Number(match[1]);
+  const g = Number(match[2]);
+  const b = Number(match[3]);
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return lum > 0.55;
+}
+
 export function BookNowClient({ initialProperty = 'bodhgaya' }: BookNowClientProps) {
+  const [logoDark, setLogoDark] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const brandRef = useRef<HTMLAnchorElement>(null);
   const [property, setProperty] = useState<PropertyKey>(initialProperty);
   const [stayType, setStayType] = useState<StayType>('rooms');
   const [checkIn, setCheckIn] = useState('');
@@ -64,6 +80,51 @@ export function BookNowClient({ initialProperty = 'bodhgaya' }: BookNowClientPro
     property === 'bodhgaya' ? BODHGAYA_LEGACY_HOME : DHANBAD_LEGACY_HOME;
 
   const nights = useMemo(() => getNightCount(checkIn, checkOut), [checkIn, checkOut]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const headerEl = headerRef.current;
+    const brandEl = brandRef.current;
+    if (!headerEl || !brandEl) return;
+
+    let raf = 0;
+
+    const updateLogoContrast = () => {
+      raf = 0;
+      setIsScrolled(window.scrollY > 48);
+      if (typeof document.elementsFromPoint !== 'function') return;
+      const rect = brandEl.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      const elements = document.elementsFromPoint(x, y);
+
+      let nextDark = false;
+      for (const el of elements) {
+        if (el === headerEl || headerEl.contains(el)) continue;
+        const bg = window.getComputedStyle(el).backgroundColor;
+        const isLight = parseLightLuminance(bg);
+        if (isLight !== null) {
+          nextDark = isLight;
+          break;
+        }
+      }
+      setLogoDark(nextDark);
+    };
+
+    const scheduleContrast = () => {
+      if (!raf) raf = window.requestAnimationFrame(updateLogoContrast);
+    };
+
+    updateLogoContrast();
+    window.addEventListener('scroll', scheduleContrast, { passive: true });
+    window.addEventListener('resize', scheduleContrast, { passive: true });
+
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', scheduleContrast);
+      window.removeEventListener('resize', scheduleContrast);
+    };
+  }, []);
 
   useEffect(() => {
     if (!confirmedBooking) return;
@@ -171,9 +232,10 @@ export function BookNowClient({ initialProperty = 'bodhgaya' }: BookNowClientPro
     <div className={styles.page}>
       <CustomCursor />
 
-      <header className={styles.minimalHeader}>
+      <header ref={headerRef} className={styles.minimalHeader}>
         <div className={styles.minimalHeaderInner}>
           <Link
+            ref={brandRef}
             href={`/${property}`}
             className={styles.headerBrand}
             aria-label={`${activeConfig.propertyTitle}, home`}
@@ -183,18 +245,45 @@ export function BookNowClient({ initialProperty = 'bodhgaya' }: BookNowClientPro
               alt="Sambodhi Retreat"
               width={64}
               height={64}
-              className={styles.headerLogo}
+              className={[
+                styles.headerLogo,
+                styles.headerLogoLight,
+                logoDark ? styles.headerLogoHidden : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              priority
+            />
+            <Image
+              src="/images/logo-landing.webp"
+              alt=""
+              width={64}
+              height={64}
+              className={[
+                styles.headerLogo,
+                styles.headerLogoDark,
+                logoDark ? styles.headerLogoVisible : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
               priority
             />
           </Link>
 
           <a
             href={activeConfig.phonePrimaryHref}
-            className={styles.headerCall}
+            className={[
+              styles.headerCall,
+              isScrolled ? styles.headerCallCompact : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
             aria-label={`Call ${activeConfig.propertyTitle}`}
           >
             <LegacyPhoneIcon />
-            <span>{activeConfig.phonePrimary}</span>
+            <span className={styles.headerCallText}>
+              {activeConfig.phonePrimary}
+            </span>
           </a>
         </div>
       </header>

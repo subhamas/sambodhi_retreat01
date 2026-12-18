@@ -153,11 +153,17 @@
   height: 100%;
   padding: 0;
   border: 1px solid rgba(18, 36, 30, 0.1);
-  border-radius: 12px;
+  border-radius: 0;
   overflow: hidden;
   background-color: var(--color-primary, #17291e);
   cursor: pointer;
   text-align: left;
+  transition: border-radius 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tile:hover,
+.tile:focus-visible {
+  border-radius: 50%;
 }
 
 .tileImage {

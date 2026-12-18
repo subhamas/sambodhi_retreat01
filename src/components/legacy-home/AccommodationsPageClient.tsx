@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
+import { ArrowUpRight, BedDouble, LayoutGrid, Trees, Users } from 'lucide-react';
 import { LegacyBtnArrow } from './LegacyIcons';
 import styles from './AccommodationsPage.module.css';
 
@@ -66,11 +67,11 @@ export function AccommodationsPageClient({
           <div className={styles.filterBar} role="tablist" aria-label="Filter accommodations">
             {(
               [
-                ['all', 'All Stays'],
-                ['cottage', 'Cottages'],
-                ['room', 'Rooms & Suites'],
+                ['all', 'All Stays', LayoutGrid],
+                ['cottage', 'Cottages', Trees],
+                ['room', 'Rooms & Suites', BedDouble],
               ] as const
-            ).map(([key, label]) => (
+            ).map(([key, label, FilterIcon]) => (
               <button
                 key={key}
                 type="button"
@@ -84,7 +85,8 @@ export function AccommodationsPageClient({
                   .filter(Boolean)
                   .join(' ')}
               >
-                {label}
+                <FilterIcon size={14} strokeWidth={1.75} aria-hidden="true" />
+                <span>{label}</span>
               </button>
             ))}
           </div>
@@ -110,8 +112,16 @@ export function AccommodationsPageClient({
                 <span>
                   <strong className={styles.specStrong}>{featured.price}</strong> / night
                 </span>
-                <span>&middot; {featured.occupancy}</span>
-                {featured.bed ? <span>&middot; {featured.bed} bed</span> : null}
+                <span className={styles.specItem}>
+                  <Users size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <span>{featured.occupancy}</span>
+                </span>
+                {featured.bed ? (
+                  <span className={styles.specItem}>
+                    <BedDouble size={15} strokeWidth={1.75} aria-hidden="true" />
+                    <span>{featured.bed} bed</span>
+                  </span>
+                ) : null}
               </div>
 
               <div className={styles.actionsRow} style={{ paddingTop: 0 }}>
@@ -122,6 +132,7 @@ export function AccommodationsPageClient({
                 {featured.detailsHref ? (
                   <Link href={featured.detailsHref} className={styles.btnGhost}>
                     <span>Full Details</span>
+                    <ArrowUpRight size={14} strokeWidth={1.75} aria-hidden="true" />
                   </Link>
                 ) : null}
               </div>
@@ -145,7 +156,11 @@ export function AccommodationsPageClient({
                 <div className={styles.cardTopMeta}>
                   <span className={styles.catTag}>{item.category}</span>
                   <span className={styles.rateTag}>
-                    {item.price} · {item.occupancy}
+                    <span>{item.price}</span>
+                    <span className={styles.rateMetaItem}>
+                      <Users size={13} strokeWidth={1.8} aria-hidden="true" />
+                      <span>{item.occupancy}</span>
+                    </span>
                   </span>
                 </div>
                 <h3 className={styles.cardTitle}>{item.name}</h3>
@@ -158,6 +173,7 @@ export function AccommodationsPageClient({
                   {item.detailsHref ? (
                     <Link href={item.detailsHref} className={styles.btnGhost}>
                       <span>Full Details</span>
+                      <ArrowUpRight size={14} strokeWidth={1.75} aria-hidden="true" />
                     </Link>
                   ) : null}
                 </div>

@@ -2,11 +2,13 @@
 
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
+import { useLiveContent } from '@/lib/use-live-content';
+import type { PropertySlug } from '@/types/content';
 import { LegacyCloseIcon } from './LegacyIcons';
 import styles from './LegacyPropertyHome.module.css';
 import inner from './LegacyInnerPages.module.css';
 
-interface MasonryFrame {
+export interface MasonryFrame {
   src: string;
   alt: string;
 }
@@ -15,7 +17,7 @@ const MASONRY_FRAMES: MasonryFrame[] = [
   { src: '/images/legacy/gallary/IMG_7051.webp', alt: 'Resort grounds at Sambodhi Retreat' },
   { src: '/images/legacy/gallary/IMG_6693.webp', alt: 'Green Cave Cottages' },
   { src: '/images/legacy/gallary/coco.webp', alt: 'Swimming pool at Sambodhi Retreat' },
-  { src: '/images/legacy/gallary/vertex.webp', alt: 'Timber Cottages on stilts' },
+  { src: '/images/legacy/gallary/vertex.webp', alt: 'Vertex Villa on stilts' },
   { src: '/images/legacy/gallary/7.webp', alt: 'The restaurant at Sambodhi Retreat' },
   { src: '/images/legacy/gallary/IMG_6989.webp', alt: 'Igloo Houses' },
   { src: '/images/legacy/gallary/img9.webp', alt: 'Garden pathways and cottages' },
@@ -41,12 +43,28 @@ const MASONRY_FRAMES: MasonryFrame[] = [
   { src: '/images/legacy/gallary/bodhgaya_sambodhi1.webp', alt: 'Aerial view of Sambodhi Retreat Bodhgaya' },
 ];
 
-export function LegacyGalleryClient() {
+export function LegacyGalleryClient({
+  frames,
+  propertySlug = 'bodhgaya',
+}: {
+  frames?: MasonryFrame[];
+  propertySlug?: PropertySlug;
+}) {
+  const liveContent = useLiveContent();
+  const liveGallery = liveContent?.properties.find(
+    (p) => p.slug === propertySlug
+  )?.gallery;
+  const galleryFrames =
+    liveGallery && liveGallery.length > 0
+      ? liveGallery.map((g) => ({ src: g.src, alt: g.alt }))
+      : frames && frames.length > 0
+        ? frames
+        : MASONRY_FRAMES;
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
   useEffect(() => {
     if (lightboxIdx === null) return;
-    const total = MASONRY_FRAMES.length;
+    const total = galleryFrames.length;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setLightboxIdx(null);
       if (e.key === 'ArrowLeft')
@@ -56,19 +74,19 @@ export function LegacyGalleryClient() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [lightboxIdx]);
+  }, [lightboxIdx, galleryFrames.length]);
 
-  const activeFrame = lightboxIdx !== null ? MASONRY_FRAMES[lightboxIdx] : undefined;
+  const activeFrame = lightboxIdx !== null ? galleryFrames[lightboxIdx] : undefined;
 
   return (
     <>
       <div className={inner.masonry}>
-        {MASONRY_FRAMES.map((frame, idx) => (
+        {galleryFrames.map((frame, idx) => (
           <button
-            key={frame.src}
+            key={`${frame.src}-${idx}`}
             type="button"
             className={inner.masonryTile}
-            aria-label={`Open image ${idx + 1} of ${MASONRY_FRAMES.length}: ${frame.alt}`}
+            aria-label={`Open image ${idx + 1} of ${galleryFrames.length}: ${frame.alt}`}
             onClick={() => setLightboxIdx(idx)}
           >
             <Image
@@ -105,7 +123,7 @@ export function LegacyGalleryClient() {
             onClick={(e) => {
               e.stopPropagation();
               setLightboxIdx(
-                (lightboxIdx - 1 + MASONRY_FRAMES.length) % MASONRY_FRAMES.length
+                (lightboxIdx - 1 + galleryFrames.length) % galleryFrames.length
               );
             }}
           >
@@ -127,7 +145,7 @@ export function LegacyGalleryClient() {
             aria-label="Next image"
             onClick={(e) => {
               e.stopPropagation();
-              setLightboxIdx((lightboxIdx + 1) % MASONRY_FRAMES.length);
+              setLightboxIdx((lightboxIdx + 1) % galleryFrames.length);
             }}
           >
             <svg width="15" height="11" viewBox="0 0 16 12" fill="none" aria-hidden="true">
@@ -136,7 +154,7 @@ export function LegacyGalleryClient() {
           </button>
           <p className={styles.lbCount}>
             {String(lightboxIdx + 1).padStart(2, '0')} /{' '}
-            {String(MASONRY_FRAMES.length).padStart(2, '0')}
+            {String(galleryFrames.length).padStart(2, '0')}
           </p>
         </div>
       )}
