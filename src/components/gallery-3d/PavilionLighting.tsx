@@ -50,10 +50,10 @@ export function PavilionLighting({ isMobile }: { isMobile: boolean }) {
         />
       </Environment>
 
-      <ambientLight intensity={0.48} color={PAVILION_PALETTE.ambientSky} />
+      <ambientLight intensity={0.54} color={PAVILION_PALETTE.ambientSky} />
 
       <hemisphereLight
-        args={['#dcebf5', '#4a4636', 0.78]}
+        args={['#dcebf5', '#524e3b', 0.85]}
       />
 
       {/* Warm golden-hour directional sunlight */}
@@ -77,6 +77,24 @@ export function PavilionLighting({ isMobile }: { isMobile: boolean }) {
         distance={14}
         decay={2}
         color="#ffdca3"
+      />
+
+      {/* Warm waterfall & pond rockery uplight */}
+      <pointLight
+        position={[8.9, 1.35, 13.1]}
+        intensity={4.2}
+        distance={10}
+        decay={2}
+        color="#ffd596"
+      />
+
+      {/* Warm waterfall & lotus pond rockery uplight */}
+      <pointLight
+        position={[8.8, 1.05, 13.1]}
+        intensity={4.2}
+        distance={9}
+        decay={2}
+        color="#ffd38e"
       />
 
       {/* Central tree & seating uplight */}
