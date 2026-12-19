@@ -11,6 +11,7 @@ export interface LiveMenuItem {
   image: string;
   diet: 'veg' | 'non-veg' | 'both';
   bestseller?: boolean;
+  description?: string;
 }
 
 export interface LiveMenuCategoryGroup {
@@ -44,7 +45,7 @@ export const LIVE_MENU_GROUPS: LiveMenuCategoryGroup[] = [
       'Tandoor',
       'Chinese Delights',
       'Soup',
-      'Pasta, Pizza, Burgur & French Fries',
+      'Pasta, Pizza, Burger & French Fries',
       'Naanizza',
     ],
   },
@@ -108,7 +109,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Sushi Special',
     group: 'special-asian',
     price: '₹799',
-    image: '/images/menu-images/paneer-tikka-sushi.webp',
+    image: '/images/menu-images/sushi-platter.webp',
     diet: 'both',
     bestseller: true,
   },
@@ -135,7 +136,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Breakfast',
     group: 'cafe-breakfast',
     price: '₹450',
-    image: '/images/menu-images/avocado-toast-with-poached-egg.webp',
+    image: '/images/menu-images/avocado-toast-poached-egg.webp',
     diet: 'non-veg',
     bestseller: true,
   },
@@ -152,7 +153,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Cafe Items',
     group: 'cafe-breakfast',
     price: '₹250',
-    image: '/images/menu-images/paw-bhaji.webp',
+    image: '/images/menu-images/pav-bhaji.webp',
     diet: 'veg',
   },
   {
@@ -168,7 +169,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Cafe Items',
     group: 'cafe-breakfast',
     price: '₹299',
-    image: '/images/menu-images/club-sandwich-veg-non-veg.webp',
+    image: '/images/menu-images/non-veg-club-sandwich.webp',
     diet: 'non-veg',
   },
   {
@@ -176,7 +177,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Cafe Items',
     group: 'cafe-breakfast',
     price: '₹150',
-    image: '/images/menu-images/garlic-naan.webp',
+    image: '/images/menu-images/garlic-bread.webp',
     diet: 'veg',
   },
 
@@ -203,7 +204,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Tandoor',
     group: 'tandoor-global',
     price: '₹320 / ₹580',
-    image: '/images/menu-images/chicken-tandoori-half-full.webp',
+    image: '/images/menu-images/chicken-tandoori.webp',
     diet: 'non-veg',
     bestseller: true,
   },
@@ -237,7 +238,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Starter',
     group: 'tandoor-global',
     price: '₹350',
-    image: '/images/menu-images/chicken-65.webp',
+    image: '/images/menu-images/chicken-pakora.webp',
     diet: 'non-veg',
   },
   {
@@ -250,18 +251,18 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
   },
   {
     name: 'Spaghetti Arrabbiata (Veg / Chicken / Prawn)',
-    category: 'Pasta, Pizza, Burgur & French Fries',
+    category: 'Pasta, Pizza, Burger & French Fries',
     group: 'tandoor-global',
     price: '₹350 / ₹400 / ₹450',
-    image: '/images/menu-images/spaghetti-arrabbiata-veg-chicken-prawn.webp',
+    image: '/images/menu-images/spaghetti-arrabbiata.webp',
     diet: 'both',
   },
   {
-    name: 'Haloomi Cheese Burger',
-    category: 'Pasta, Pizza, Burgur & French Fries',
+    name: 'Halloumi Cheese Burger',
+    category: 'Pasta, Pizza, Burger & French Fries',
     group: 'tandoor-global',
     price: '₹400',
-    image: '/images/menu-images/haloomi-cheese-burger.webp',
+    image: '/images/menu-images/halloumi-cheese-burger.webp',
     diet: 'veg',
   },
 
@@ -355,7 +356,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Beverages',
     group: 'beverages-desserts',
     price: '₹120',
-    image: '/images/menu-images/lassi-sweet-salt.webp',
+    image: '/images/menu-images/lassi.webp',
     diet: 'veg',
   },
   {
@@ -363,7 +364,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Beverages',
     group: 'beverages-desserts',
     price: '₹230',
-    image: '/images/menu-images/fresh-lime-soda-water.webp',
+    image: '/images/menu-images/fresh-lime-soda.webp',
     diet: 'veg',
   },
   {
@@ -405,7 +406,7 @@ export const LIVE_MENU_ITEMS: LiveMenuItem[] = [
     category: 'Sweets & Dessert',
     group: 'beverages-desserts',
     price: '₹280',
-    image: '/images/menu-images/brownie-with-ice-cream.webp',
+    image: '/images/menu-images/brownie-ice-cream.webp',
     diet: 'veg',
   },
 ];

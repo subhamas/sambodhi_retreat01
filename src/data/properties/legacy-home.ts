@@ -126,7 +126,7 @@ export interface LegacyPropertyHomeConfig {
     headingLead: string;
     headingEm: string;
     lede: string;
-    body: string;
+    body?: string;
     ctaLabel: string;
     ctaHref: string;
     image: string;
@@ -293,10 +293,7 @@ export const BODHGAYA_LEGACY_HOME: LegacyPropertyHomeConfig = {
     headingLead: 'Relax ',
     headingEm: '& Reconnect',
     lede: 'Every stay here offers a thoughtful escape designed to slow down, breathe deeply, reconnect, and feel renewed.',
-    paragraphs: [
-      'Nature-inspired spaces, elegant cottages, peaceful gardens, and open gathering areas — arranged around moments of calm and connection. Each retreat balances contemporary comfort with natural beauty. Private rooms create a quiet atmosphere, while generous outdoor spaces invite guests to pause, explore, and simply unwind.',
-      'Every detail is thoughtfully crafted with warm materials, refined textures, and sustainable touches that make each space feel effortless. Around them: beautifully designed rooms, nourishing cuisine, immersive experiences, scenic trails, refreshing pools, and welcoming spaces created for meaningful moments together.',
-    ],
+    paragraphs: [],
     image: '/images/legacy/stay_ground2.webp',
     imageAlt: 'The grounds and cottages at Sambodhi Retreat, Bodhgaya',
   },
@@ -305,7 +302,6 @@ export const BODHGAYA_LEGACY_HOME: LegacyPropertyHomeConfig = {
     headingLead: 'The Art of ',
     headingEm: 'Slowing Down',
     lede: 'At Sambodhi Retreat, time feels a little different. Surrounded by nature and the peaceful spirit of Bodh Gaya, every moment invites you to pause, breathe, and simply be.',
-    body: 'Wake up to gentle mornings, unwind by the pool, stroll through the green surroundings, or enjoy quiet moments in the comfort of your room. Here, there is no need to rush. From tranquil spaces and warm hospitality to thoughtful experiences inspired by the essence of Bodh Gaya, Sambodhi is a place where your day unfolds at its own pace.',
     ctaLabel: 'See more',
     ctaHref: '/bodhgaya/accommodations',
     image: '/images/legacy/stay_ground1.webp',
@@ -337,7 +333,7 @@ export const BODHGAYA_LEGACY_HOME: LegacyPropertyHomeConfig = {
         tabSub: 'sixty rooms, seven forms',
         icon: 'accommodation',
         title: 'Luxury Accommodation',
-        text: 'Grass-clad caves, igloos, timber cottages raised on stilts and a pyramid of reclaimed pine. Sixty rooms in all — twelve large suites and four family rooms, each built to hold its own temperature.',
+        text: 'Grass-clad caves, igloos, Vertex Villas raised on stilts and a pyramid of reclaimed pine. Sixty rooms in all — twelve large suites and four family rooms, each built to hold its own temperature.',
         href: '/bodhgaya/accommodations',
         image: '/images/legacy/accommandation.webp',
         imageAlt: 'Luxury Accommodation at Sambodhi Retreat',
@@ -391,7 +387,7 @@ export const BODHGAYA_LEGACY_HOME: LegacyPropertyHomeConfig = {
         name: 'Woodland Cottage',
         text: 'Semi-timber cottages with the look and feel of western living, overlooking a small pond with ducks on it and surrounded by palms.',
         href: '/bodhgaya/accommodations/woodland-cottages',
-        image: '/images/legacy/gallary/accommandation.webp',
+        image: '/images/bodhgaya/rooms/woodland-cottages.webp',
         imageAlt: 'Woodland Cottage at Sambodhi Retreat',
       },
       {
@@ -468,23 +464,23 @@ export const BODHGAYA_LEGACY_HOME: LegacyPropertyHomeConfig = {
         bed: 'king',
         detailsHref: '/bodhgaya/accommodations/woodland-cottages',
         bookingHref: '/book?property=bodhgaya',
-        image: '/images/legacy/gallary/accommandation.webp',
+        image: '/images/bodhgaya/rooms/woodland-cottages.webp',
         imageAlt: 'Woodland Cottage',
       },
       {
-        tabLabel: 'timber',
+        tabLabel: 'vertex villa',
         icon: 'vertex',
         category: 'cottage',
-        name: 'Timber Cottages',
-        text: 'Built in the Thai style of riverside architecture, Timber Cottages stand on stilts, clad in split bamboo and finished with cane brought from the north-east of India.',
+        name: 'Vertex Villa',
+        text: 'Built in the Thai style of riverside architecture, Vertex Villa stands on stilts, clad in split bamboo and finished with cane brought from the north-east of India.',
         rate: '₹4,000',
         rateSuffix: 'from / night',
         occupancy: '2 guests',
         bed: 'king',
-        detailsHref: '/bodhgaya/accommodations/timber-cottages',
+        detailsHref: '/bodhgaya/accommodations/vertex-villa',
         bookingHref: '/book?property=bodhgaya',
         image: '/images/legacy/gallary/vertex.webp',
-        imageAlt: 'Timber Cottages',
+        imageAlt: 'Vertex Villa',
       },
       {
         tabLabel: 'lotus studios',
@@ -529,10 +525,10 @@ export const BODHGAYA_LEGACY_HOME: LegacyPropertyHomeConfig = {
     secondaryLabel: 'Event Venue Guide',
     items: [
       {
-        id: 'convention-centre',
+        id: 'convention-center',
         num: '01',
         category: 'banquet',
-        title: 'International Convention Centre',
+        title: 'International Convention Center',
         description:
           'Fifty thousand square feet under a ceiling that rises past fifty feet, with a grand ballroom, grand reception area, and full air conditioning.',
         specs: ['50,000 sq. ft.', 'Ceiling > 50 ft.', 'Up to 5,000 guests', '~800 parking'],
@@ -541,7 +537,7 @@ export const BODHGAYA_LEGACY_HOME: LegacyPropertyHomeConfig = {
         secondaryHref: '/book?property=bodhgaya',
         secondaryLabel: 'Book / Enquire',
         image: '/images/bodhgaya/banquet/banquet-01.webp',
-        imageAlt: 'International Convention Centre at Sambodhi Retreat Bodhgaya',
+        imageAlt: 'International Convention Center at Sambodhi Retreat Bodhgaya',
       },
       {
         id: 'conference-hall',
@@ -562,8 +558,8 @@ export const BODHGAYA_LEGACY_HOME: LegacyPropertyHomeConfig = {
         category: 'wedding',
         title: 'Weddings & Celebrations',
         description:
-          'Two people taking vows, with the convention centre or the lawns behind them.',
-        specs: ['Convention centre or lawns'],
+          'Two people taking vows, with the convention center or the lawns behind them.',
+        specs: ['Convention center or lawns'],
         href: '/bodhgaya/event-venue',
         ctaLabel: 'Explore',
         image: '/images/bodhgaya/events/wedding-event.webp',
@@ -664,7 +660,7 @@ export const BODHGAYA_LEGACY_HOME: LegacyPropertyHomeConfig = {
     eyebrow: 'gallery',
     headingLead: 'Photo',
     headingEm: 'Gallery',
-    lede: 'Cottages, the pool, the restaurant, the convention centre and the country around Hathiyar.',
+    lede: 'Cottages, the pool, the restaurant, the convention center and the country around Hathiyar.',
     ctaLabel: 'view full gallery',
     ctaHref: '/bodhgaya/gallery',
     tiles: [
@@ -685,7 +681,7 @@ export const BODHGAYA_LEGACY_HOME: LegacyPropertyHomeConfig = {
       },
       {
         src: '/images/legacy/gallary/vertex.webp',
-        alt: 'Timber Cottages on stilts',
+        alt: 'Vertex Villa on stilts',
         span: 'h3',
       },
       {
@@ -832,10 +828,7 @@ export const DHANBAD_LEGACY_HOME: LegacyPropertyHomeConfig = {
     headingLead: 'Relax ',
     headingEm: '& Reconnect',
     lede: 'Every stay here offers a thoughtful escape designed to slow down, breathe deeply, reconnect, and feel renewed.',
-    paragraphs: [
-      'Nature-inspired spaces, elegant cottages, peaceful gardens, and open gathering areas — arranged around moments of calm and connection. Each retreat balances contemporary comfort with natural beauty, while generous outdoor spaces invite guests to pause, explore, and simply unwind.',
-      'Every detail is thoughtfully crafted with warm materials, refined textures, and sustainable touches: beautifully designed rooms, nourishing cuisine, immersive experiences, scenic trails, refreshing pools, and welcoming spaces created for meaningful moments together.',
-    ],
+    paragraphs: [],
     image: '/images/dhanbad/story-luxury.webp',
     imageAlt: 'The grounds and cottages at Sambodhi Retreat Dhanbad',
   },
@@ -844,7 +837,6 @@ export const DHANBAD_LEGACY_HOME: LegacyPropertyHomeConfig = {
     headingLead: 'The Art of ',
     headingEm: 'Slowing Down',
     lede: 'At Sambodhi Retreat Dhanbad, time feels a little different. Surrounded by lush greenery in Gobindpur, every moment invites you to pause, breathe, and simply be.',
-    body: 'Wake up to gentle mornings, unwind by the pool, stroll through the green surroundings, or enjoy quiet moments at Bit & Bits Café and in the comfort of your cottage. Here, there is no need to rush — your day unfolds at its own pace.',
     ctaLabel: 'See more',
     ctaHref: '/dhanbad/accommodations',
     image: '/images/dhanbad/story-slow.webp',
@@ -1031,17 +1023,17 @@ export const DHANBAD_LEGACY_HOME: LegacyPropertyHomeConfig = {
     eyebrow: 'Banquet Halls & Event Venues',
     headingLead: 'Spaces for ',
     headingEm: 'Grand Gatherings',
-    lede: 'An international convention centre, a soundproof conference hall, and manicured celebration lawns on one estate in Gobindpur, Dhanbad.',
+    lede: 'An international convention center, a soundproof conference hall, and manicured celebration lawns on one estate in Gobindpur, Dhanbad.',
     primaryHref: '/book?property=dhanbad',
     primaryLabel: 'Book an Event',
     secondaryHref: '/contact',
     secondaryLabel: 'Enquire Now',
     items: [
       {
-        id: 'dhanbad-convention-centre',
+        id: 'dhanbad-convention-center',
         num: '01',
-        category: 'Convention Centre',
-        title: 'International Convention Centre',
+        category: 'Convention Center',
+        title: 'International Convention Center',
         description:
           'Fifty thousand square feet under a ceiling rising past fifty feet, with a grand ballroom, grand reception area, and parking for approximately 800 vehicles.',
         specs: [
@@ -1055,7 +1047,7 @@ export const DHANBAD_LEGACY_HOME: LegacyPropertyHomeConfig = {
         secondaryHref: '/book?property=dhanbad',
         secondaryLabel: 'Book / Enquire',
         image: '/images/dhanbad/banquet-convention.webp',
-        imageAlt: 'International Convention Centre at Sambodhi Retreat Dhanbad',
+        imageAlt: 'International Convention Center at Sambodhi Retreat Dhanbad',
       },
       {
         id: 'dhanbad-conference-hall',
@@ -1216,7 +1208,7 @@ export const DHANBAD_LEGACY_HOME: LegacyPropertyHomeConfig = {
       },
       {
         src: '/images/dhanbad/gallery-cottages.webp',
-        alt: 'Timber cottages on stilts',
+        alt: 'Private wooden sauna cabin at Sambodhi Retreat Dhanbad',
         span: 'h2',
       },
       {
@@ -1236,7 +1228,7 @@ export const DHANBAD_LEGACY_HOME: LegacyPropertyHomeConfig = {
       },
       {
         src: '/images/dhanbad/banquet-convention.webp',
-        alt: 'The International Convention Centre',
+        alt: 'The International Convention Center',
         span: 'w2-h2',
       },
     ],

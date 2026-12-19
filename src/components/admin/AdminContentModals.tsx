@@ -1,16 +1,50 @@
 'use client';
 
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { Save, Upload, X } from 'lucide-react';
+import { Plus, Save, Trash2, Upload, X } from 'lucide-react';
 import type { LiveMenuCategoryGroup, LiveMenuItem } from '@/data/dining/live-menu';
-import type { BlogPostIndexItem, SocialLinksMap } from '@/lib/cms-overrides';
-import type { DiningVenue, Property, PropertySlug, Room, VerificationStatus } from '@/types/content';
+import type {
+  BlogContentSection,
+  BlogPostIndexItem,
+  SocialLinksMap,
+} from '@/lib/cms-overrides';
+import type {
+  DiningVenue,
+  EventVenue,
+  Experience,
+  Gallery3DSettings,
+  GalleryZoneConfig,
+  Property,
+  PropertySlug,
+  Room,
+  VerificationStatus,
+} from '@/types/content';
 import styles from './AdminDashboard.module.css';
 
 export type ContentModalState =
   | { type: 'property'; property: Property }
   | { type: 'room'; propertySlug: PropertySlug; room: Room }
   | { type: 'dining_venue'; propertySlug: PropertySlug; venue: DiningVenue }
+  | { type: 'event_venue'; propertySlug: PropertySlug; venue: EventVenue }
+  | { type: 'experience'; propertySlug: PropertySlug; experience: Experience }
+  | {
+      type: 'gallery_image';
+      propertySlug: PropertySlug;
+      propertyName: string;
+      zones: GalleryZoneConfig[];
+      image: {
+        id?: string;
+        src: string;
+        title?: string;
+        description?: string;
+        alt: string;
+        category?: string;
+        zone?: string;
+        order?: number;
+        published?: boolean;
+        display3d?: Gallery3DSettings;
+      };
+    }
   | { type: 'menu_item'; index: number; item: LiveMenuItem }
   | { type: 'blog_post'; index: number; post: BlogPostIndexItem }
   | { type: 'social_links'; socialLinks: SocialLinksMap }
@@ -42,7 +76,9 @@ export function AdminContentModals({
       onClick={onClose}
     >
       <div
-        className={styles.modal}
+        className={`${styles.modal} ${
+          modal.type === 'blog_post' || modal.type === 'property' ? styles.modalWide : ''
+        }`}
         data-lenis-prevent
         onClick={(e) => e.stopPropagation()}
       >
@@ -105,6 +141,41 @@ export function AdminContentModals({
           <SocialLinksEditForm
             key="social-links"
             socialLinks={modal.socialLinks}
+            isSaving={isSaving}
+            onClose={onClose}
+            onSave={onSave}
+          />
+        ) : null}
+
+        {modal.type === 'event_venue' ? (
+          <EventVenueEditForm
+            key={`event-venue-${modal.propertySlug}-${modal.venue.id}`}
+            propertySlug={modal.propertySlug}
+            venue={modal.venue}
+            isSaving={isSaving}
+            onClose={onClose}
+            onSave={onSave}
+          />
+        ) : null}
+
+        {modal.type === 'experience' ? (
+          <ExperienceEditForm
+            key={`experience-${modal.propertySlug}-${modal.experience.id}`}
+            propertySlug={modal.propertySlug}
+            experience={modal.experience}
+            isSaving={isSaving}
+            onClose={onClose}
+            onSave={onSave}
+          />
+        ) : null}
+
+        {modal.type === 'gallery_image' ? (
+          <GalleryImageEditForm
+            key={`gallery-${modal.propertySlug}-${modal.image.id ?? 'new'}`}
+            propertySlug={modal.propertySlug}
+            propertyName={modal.propertyName}
+            zones={modal.zones}
+            image={modal.image}
             isSaving={isSaving}
             onClose={onClose}
             onSave={onSave}
@@ -224,7 +295,7 @@ function ImageUploadField({
               />
             </label>
             {uploadError ? (
-              <span style={{ fontSize: '0.75rem', color: '#a12627' }}>
+              <span style={{ fontSize: '0.75rem', color: '#dc2626', fontWeight: 600 }}>
                 {uploadError}
               </span>
             ) : (
@@ -260,6 +331,20 @@ function PropertyEditForm({
   const [heroImageSrc, setHeroImageSrc] = useState(
     property.heroImages[0]?.src ?? ''
   );
+  const [gallery, setGallery] = useState(
+    property.gallery.map((g, idx) => ({
+      id: g.id,
+      src: g.src,
+      title: g.title || g.alt,
+      description: g.description || '',
+      alt: g.alt,
+      category: g.category || 'grounds',
+      zone: g.zone || g.category || 'grounds',
+      order: typeof g.order === 'number' ? g.order : idx,
+      published: g.published !== false,
+      display3d: g.display3d,
+    }))
+  );
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -281,6 +366,20 @@ function PropertyEditForm({
           .filter(Boolean),
         address,
         heroImageSrc,
+        gallery: gallery
+          .filter((g) => g.src.trim() && g.alt.trim())
+          .map((g, idx) => ({
+            id: g.id,
+            src: g.src.trim(),
+            title: g.title.trim() || g.alt.trim(),
+            description: g.description.trim() || undefined,
+            alt: g.alt.trim(),
+            category: g.category.trim() || 'grounds',
+            zone: g.zone.trim() || g.category.trim() || 'grounds',
+            order: idx,
+            published: g.published,
+            display3d: g.display3d,
+          })),
       },
     });
   };
@@ -359,6 +458,143 @@ function PropertyEditForm({
           onChange={(e) => setAddress(e.target.value)}
         />
       </div>
+
+      {/* Individual Property Gallery Editor */}
+      <div
+        style={{
+          marginTop: '0.5rem',
+          paddingTop: '1rem',
+          borderTop: '1px solid rgba(18, 36, 30, 0.14)',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '0.75rem',
+            marginBottom: '0.75rem',
+          }}
+        >
+          <div>
+            <div className={styles.fieldLabel} style={{ marginBottom: '0.15rem' }}>
+              Property Gallery ({gallery.length})
+            </div>
+            <div className={styles.cardDesc}>
+              Add, update, or remove images shown on /{property.slug}/gallery
+            </div>
+          </div>
+          <button
+            type="button"
+            className={`${styles.btn} ${styles.btnCompact}`}
+            onClick={() =>
+              setGallery((prev) => [
+                {
+                  id: undefined,
+                  src: '',
+                  title: '',
+                  description: '',
+                  alt: '',
+                  category: 'grounds',
+                  zone: 'grounds',
+                  order: 0,
+                  published: true,
+                  display3d: undefined,
+                },
+                ...prev,
+              ])
+            }
+          >
+            <Plus size={14} />
+            <span>Add Image</span>
+          </button>
+        </div>
+
+        <div style={{ display: 'grid', gap: '0.85rem' }}>
+          {gallery.map((item, idx) => (
+            <div
+              key={`prop-gallery-${idx}`}
+              style={{
+                padding: '0.85rem',
+                borderRadius: '10px',
+                border: '1px solid rgba(18, 36, 30, 0.14)',
+                background: 'rgba(242, 238, 232, 0.45)',
+                display: 'grid',
+                gap: '0.65rem',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.5rem',
+                }}
+              >
+                <span className={styles.fieldLabel} style={{ margin: 0 }}>
+                  Gallery Image #{idx + 1}
+                </span>
+                <button
+                  type="button"
+                  className={`${styles.btn} ${styles.btnCompact}`}
+                  style={{ color: '#991b1b' }}
+                  onClick={() =>
+                    setGallery((prev) => prev.filter((_, i) => i !== idx))
+                  }
+                  aria-label={`Delete gallery image ${idx + 1}`}
+                >
+                  <Trash2 size={13} />
+                  <span>Delete</span>
+                </button>
+              </div>
+              <ImageUploadField
+                label="Image Source"
+                folder="properties"
+                value={item.src}
+                onChange={(nextSrc) =>
+                  setGallery((prev) =>
+                    prev.map((g, i) => (i === idx ? { ...g, src: nextSrc } : g))
+                  )
+                }
+              />
+              <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '0.65rem' }}>
+                <div className={styles.fieldGroup} style={{ marginBottom: 0 }}>
+                  <label className={styles.fieldLabel}>Caption / Alt Text</label>
+                  <input
+                    className={styles.input}
+                    value={item.alt}
+                    placeholder="e.g. Garden pathway at dusk"
+                    onChange={(e) =>
+                      setGallery((prev) =>
+                        prev.map((g, i) =>
+                          i === idx ? { ...g, alt: e.target.value } : g
+                        )
+                      )
+                    }
+                    required
+                  />
+                </div>
+                <div className={styles.fieldGroup} style={{ marginBottom: 0 }}>
+                  <label className={styles.fieldLabel}>Category</label>
+                  <input
+                    className={styles.input}
+                    value={item.category}
+                    placeholder="grounds"
+                    onChange={(e) =>
+                      setGallery((prev) =>
+                        prev.map((g, i) =>
+                          i === idx ? { ...g, category: e.target.value } : g
+                        )
+                      )
+                    }
+                  />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
       <div className={styles.toolbar} style={{ marginBottom: 0 }}>
         <button type="button" className={styles.btn} onClick={onClose}>
           Cancel
@@ -679,13 +915,23 @@ function MenuItemEditForm({
   const [diet, setDiet] = useState<LiveMenuItem['diet']>(item.diet);
   const [image, setImage] = useState(item.image);
   const [bestseller, setBestseller] = useState(Boolean(item.bestseller));
+  const [description, setDescription] = useState(item.description ?? '');
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     void onSave({
       action: 'save_menu_item',
       index,
-      data: { name, category, group, price, diet, image, bestseller },
+      data: {
+        name,
+        category,
+        group,
+        price,
+        diet,
+        image,
+        bestseller,
+        description: description.trim() || undefined,
+      },
     });
   };
 
@@ -755,6 +1001,17 @@ function MenuItemEditForm({
           </select>
         </div>
       </div>
+      <div className={styles.fieldGroup}>
+        <label className={styles.fieldLabel}>Description</label>
+        <textarea
+          rows={2}
+          className={styles.input}
+          style={{ resize: 'vertical' }}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="Short dish description, ingredients, or serving note…"
+        />
+      </div>
       <ImageUploadField
         label="Dish Image"
         folder="menu"
@@ -786,6 +1043,14 @@ function MenuItemEditForm({
   );
 }
 
+const BLOG_CATEGORIES = [
+  'Retreat Life',
+  'Wellness & Dining',
+  'Bodhgaya Heritage',
+  'Events & Celebrations',
+  'Travel Guide',
+];
+
 function BlogPostEditForm({
   index,
   post,
@@ -800,22 +1065,70 @@ function BlogPostEditForm({
   onSave: (payload: Record<string, unknown>) => Promise<void>;
 }) {
   const [title, setTitle] = useState(post.title);
+  const [category, setCategory] = useState(post.category || post.tags[0] || 'Retreat Life');
   const [slug, setSlug] = useState(post.slug);
+  const [authorName, setAuthorName] = useState(post.authorName || 'Sambodhi Editorial');
+  const [authorRole, setAuthorRole] = useState(
+    post.authorRole || 'Hospitality & Retreat Desk'
+  );
   const [excerpt, setExcerpt] = useState(post.excerpt);
+  const [takeawaysText, setTakeawaysText] = useState((post.takeaways ?? []).join('\n'));
   const [tags, setTags] = useState(post.tags.join(', '));
   const [coverSrc, setCoverSrc] = useState(post.coverSrc);
   const [coverAlt, setCoverAlt] = useState(post.coverAlt);
   const [legacyAspxPath, setLegacyAspxPath] = useState(post.legacyAspxPath);
+  const [metaTitle, setMetaTitle] = useState(post.metaTitle ?? '');
+  const [metaKeywords, setMetaKeywords] = useState(post.metaKeywords ?? '');
+  const [metaDescription, setMetaDescription] = useState(post.metaDescription ?? '');
+  const [featured, setFeatured] = useState(Boolean(post.featured));
+  const [sections, setSections] = useState<
+    Array<{ heading: string; paragraphsText: string; imageSrc: string; quote: string }>
+  >(() =>
+    post.sections && post.sections.length > 0
+      ? post.sections.map((s) => ({
+          heading: s.heading ?? '',
+          paragraphsText: s.paragraphs.join('\n\n'),
+          imageSrc: s.imageSrc ?? '',
+          quote: s.quote ?? '',
+        }))
+      : [
+          {
+            heading: 'Introduction',
+            paragraphsText: '',
+            imageSrc: '',
+            quote: '',
+          },
+        ]
+  );
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
+    const normalizedSections: BlogContentSection[] = sections
+      .map((s) => ({
+        heading: s.heading.trim() || undefined,
+        paragraphs: s.paragraphsText
+          .split(/\n\s*\n/)
+          .map((p) => p.trim())
+          .filter(Boolean),
+        imageSrc: s.imageSrc.trim() || undefined,
+        quote: s.quote.trim() || undefined,
+      }))
+      .filter((s) => s.heading || s.paragraphs.length > 0 || s.imageSrc || s.quote);
+
     void onSave({
       action: 'save_blog_post',
       index,
       data: {
         title,
+        category,
         slug,
+        authorName,
+        authorRole,
         excerpt,
+        takeaways: takeawaysText
+          .split('\n')
+          .map((t) => t.trim())
+          .filter(Boolean),
         tags: tags
           .split(',')
           .map((s) => s.trim())
@@ -823,6 +1136,11 @@ function BlogPostEditForm({
         coverSrc,
         coverAlt,
         legacyAspxPath,
+        sections: normalizedSections.length > 0 ? normalizedSections : undefined,
+        metaTitle: metaTitle.trim() || undefined,
+        metaKeywords: metaKeywords.trim() || undefined,
+        metaDescription: metaDescription.trim() || undefined,
+        featured,
       },
     });
   };
@@ -830,80 +1148,384 @@ function BlogPostEditForm({
   return (
     <form onSubmit={handleSubmit} className={styles.loginForm}>
       <ModalHeader
-        title={index === -1 ? 'Add Journal Article' : 'Edit Journal Article'}
-        subtitle="Editorial Blog Index"
+        title={index === -1 ? 'Write New Blog Article' : 'Edit Blog Article'}
+        subtitle="Complete article details, SEO meta tags, and inline middle content images."
         onClose={onClose}
       />
-      <div className={styles.fieldGroup}>
-        <label className={styles.fieldLabel}>Title</label>
-        <input
-          className={styles.input}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          required
+
+      {/* 1. Article Thumbnail / Cover Image */}
+      <div
+        style={{
+          border: '1px dashed #cfd8d2',
+          borderRadius: '10px',
+          background: '#f7f9f8',
+          padding: '1rem',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '0.75rem',
+        }}
+      >
+        <div className={styles.fieldLabel}>1. Article Thumbnail / Cover Image *</div>
+        <ImageUploadField
+          label="Cover Image"
+          folder="blog"
+          value={coverSrc}
+          onChange={setCoverSrc}
         />
-      </div>
-      <div className={styles.fieldGroup}>
-        <label className={styles.fieldLabel}>Slug</label>
-        <input
-          className={styles.input}
-          value={slug}
-          onChange={(e) => setSlug(e.target.value)}
-          required
-        />
-      </div>
-      <div className={styles.fieldGroup}>
-        <label className={styles.fieldLabel}>Excerpt</label>
-        <textarea
-          className={styles.input}
-          rows={3}
-          value={excerpt}
-          onChange={(e) => setExcerpt(e.target.value)}
-          required
-        />
-      </div>
-      <div className={styles.fieldGroup}>
-        <label className={styles.fieldLabel}>Tags (comma-separated)</label>
-        <input
-          className={styles.input}
-          value={tags}
-          onChange={(e) => setTags(e.target.value)}
-        />
-      </div>
-      <ImageUploadField
-        label="Cover Image"
-        folder="blog"
-        value={coverSrc}
-        onChange={setCoverSrc}
-      />
-      <div className={styles.fieldGroup}>
-        <label className={styles.fieldLabel}>Legacy ASPX Path</label>
-        <input
-          className={styles.input}
-          value={legacyAspxPath}
-          onChange={(e) => setLegacyAspxPath(e.target.value)}
-        />
-      </div>
-      <div className={styles.fieldGroup}>
-        <label className={styles.fieldLabel}>Cover Alt Text</label>
         <input
           className={styles.input}
           value={coverAlt}
           onChange={(e) => setCoverAlt(e.target.value)}
+          placeholder="Image Alt text (e.g. Organic garden dining at Sambodhi Retreat)"
         />
       </div>
-      <div className={styles.toolbar} style={{ marginBottom: 0 }}>
-        <button type="button" className={styles.btn} onClick={onClose}>
-          Cancel
-        </button>
-        <button
-          type="submit"
-          className={`${styles.btn} ${styles.btnPrimary}`}
-          disabled={isSaving}
+
+      {/* Row 1: Title (2fr) + Category (1fr) */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)',
+          gap: '0.85rem',
+        }}
+      >
+        <div className={styles.fieldGroup}>
+          <label className={styles.fieldLabel}>Article Title *</label>
+          <input
+            className={styles.input}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="e.g. Top 7 Organic Foods at Sambodhi Retreat"
+            required
+          />
+        </div>
+        <div className={styles.fieldGroup}>
+          <label className={styles.fieldLabel}>Category *</label>
+          <select
+            className={styles.select}
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            {BLOG_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Row 2: Slug + Author Name + Author Role */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+          gap: '0.85rem',
+        }}
+      >
+        <div className={styles.fieldGroup}>
+          <label className={styles.fieldLabel}>URL Slug (/blog/slug)</label>
+          <input
+            className={styles.input}
+            value={slug}
+            onChange={(e) => setSlug(e.target.value)}
+            placeholder="custom-slug-here"
+            required
+          />
+        </div>
+        <div className={styles.fieldGroup}>
+          <label className={styles.fieldLabel}>Author Name</label>
+          <input
+            className={styles.input}
+            value={authorName}
+            onChange={(e) => setAuthorName(e.target.value)}
+          />
+        </div>
+        <div className={styles.fieldGroup}>
+          <label className={styles.fieldLabel}>Author Role</label>
+          <input
+            className={styles.input}
+            value={authorRole}
+            onChange={(e) => setAuthorRole(e.target.value)}
+          />
+        </div>
+      </div>
+
+      {/* Row 3: Excerpt */}
+      <div className={styles.fieldGroup}>
+        <label className={styles.fieldLabel}>Excerpt / Lead Summary *</label>
+        <textarea
+          className={styles.input}
+          rows={2}
+          value={excerpt}
+          onChange={(e) => setExcerpt(e.target.value)}
+          placeholder="Short introductory summary for cards and search results…"
+          required
+        />
+      </div>
+
+      {/* Row 4: Key Takeaways + Tags */}
+      <div className={styles.twoCol}>
+        <div className={styles.fieldGroup}>
+          <label className={styles.fieldLabel}>Key Takeaways (One per line)</label>
+          <textarea
+            className={styles.input}
+            rows={3}
+            value={takeawaysText}
+            onChange={(e) => setTakeawaysText(e.target.value)}
+            placeholder={'Seasonal farm-to-table organic produce.\nQuiet sanctuary near Mahabodhi Temple.'}
+          />
+        </div>
+        <div className={styles.fieldGroup}>
+          <label className={styles.fieldLabel}>Tags (Comma-separated)</label>
+          <textarea
+            className={styles.input}
+            rows={3}
+            value={tags}
+            onChange={(e) => setTags(e.target.value)}
+            placeholder="Bodhgaya, Wellness, Organic Dining"
+          />
+        </div>
+      </div>
+
+      {/* 2. Article Content Sections & Inline Images */}
+      <div
+        style={{
+          borderTop: '1px solid #e3e8e5',
+          paddingTop: '1rem',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '0.85rem',
+        }}
+      >
+        <div className={styles.cardHeader} style={{ alignItems: 'center' }}>
+          <div>
+            <div className={styles.fieldLabel} style={{ fontSize: '0.88rem' }}>
+              2. Article Content Sections &amp; Inline Images
+            </div>
+            <div className={styles.cardDesc}>
+              Add structured headings, paragraphs, inline images, and callout quotes.
+            </div>
+          </div>
+          <button
+            type="button"
+            className={`${styles.btn} ${styles.btnCompact}`}
+            onClick={() =>
+              setSections((prev) => [
+                ...prev,
+                { heading: '', paragraphsText: '', imageSrc: '', quote: '' },
+              ])
+            }
+          >
+            <Plus size={14} />
+            <span>Add Content Section</span>
+          </button>
+        </div>
+
+        {sections.map((sec, sIdx) => (
+          <div
+            key={sIdx}
+            style={{
+              background: '#f7f9f8',
+              border: '1px solid #e1e6e2',
+              borderRadius: '8px',
+              padding: '0.95rem',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.7rem',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
+              <span className={styles.detailLabel}>Section #{sIdx + 1}</span>
+              {sections.length > 1 ? (
+                <button
+                  type="button"
+                  className={`${styles.btn} ${styles.btnDanger} ${styles.btnCompact}`}
+                  onClick={() =>
+                    setSections((prev) => prev.filter((_, i) => i !== sIdx))
+                  }
+                >
+                  <Trash2 size={13} />
+                  <span>Remove</span>
+                </button>
+              ) : null}
+            </div>
+
+            <div className={styles.fieldGroup}>
+              <label className={styles.fieldLabel}>Section Heading (Optional)</label>
+              <input
+                className={styles.input}
+                value={sec.heading}
+                onChange={(e) =>
+                  setSections((prev) =>
+                    prev.map((item, i) =>
+                      i === sIdx ? { ...item, heading: e.target.value } : item
+                    )
+                  )
+                }
+                placeholder="e.g. Seasonal Harvest & Culinary Craft"
+              />
+            </div>
+
+            <div className={styles.fieldGroup}>
+              <label className={styles.fieldLabel}>
+                Paragraphs (Double newline for separate paragraphs)
+              </label>
+              <textarea
+                className={styles.input}
+                rows={4}
+                value={sec.paragraphsText}
+                onChange={(e) =>
+                  setSections((prev) =>
+                    prev.map((item, i) =>
+                      i === sIdx ? { ...item, paragraphsText: e.target.value } : item
+                    )
+                  )
+                }
+                placeholder="Write article paragraphs here…"
+              />
+            </div>
+
+            <ImageUploadField
+              label="Inline Middle Image (Optional)"
+              folder="blog"
+              value={sec.imageSrc}
+              onChange={(nextUrl) =>
+                setSections((prev) =>
+                  prev.map((item, i) =>
+                    i === sIdx ? { ...item, imageSrc: nextUrl } : item
+                  )
+                )
+              }
+            />
+
+            <div className={styles.fieldGroup}>
+              <label className={styles.fieldLabel}>
+                Highlight Quote / Callout (Optional)
+              </label>
+              <input
+                className={styles.input}
+                value={sec.quote}
+                onChange={(e) =>
+                  setSections((prev) =>
+                    prev.map((item, i) =>
+                      i === sIdx ? { ...item, quote: e.target.value } : item
+                    )
+                  )
+                }
+                placeholder="Notable quote or takeaway highlight…"
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* 3. SEO & OpenGraph Meta Fields */}
+      <div
+        style={{
+          borderTop: '1px solid #e3e8e5',
+          paddingTop: '1rem',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '0.75rem',
+        }}
+      >
+        <div className={styles.fieldLabel} style={{ fontSize: '0.88rem' }}>
+          3. SEO &amp; OpenGraph Meta Fields
+        </div>
+        <div className={styles.twoCol}>
+          <div className={styles.fieldGroup}>
+            <label className={styles.fieldLabel}>Meta Title</label>
+            <input
+              className={styles.input}
+              value={metaTitle}
+              onChange={(e) => setMetaTitle(e.target.value)}
+              placeholder="Custom SEO title"
+            />
+          </div>
+          <div className={styles.fieldGroup}>
+            <label className={styles.fieldLabel}>Meta Keywords</label>
+            <input
+              className={styles.input}
+              value={metaKeywords}
+              onChange={(e) => setMetaKeywords(e.target.value)}
+              placeholder="sambodhi retreat, bodhgaya, resort"
+            />
+          </div>
+        </div>
+        <div className={styles.twoCol}>
+          <div className={styles.fieldGroup}>
+            <label className={styles.fieldLabel}>Meta Description</label>
+            <textarea
+              className={styles.input}
+              rows={2}
+              value={metaDescription}
+              onChange={(e) => setMetaDescription(e.target.value)}
+              placeholder="Search snippet description…"
+            />
+          </div>
+          <div className={styles.fieldGroup}>
+            <label className={styles.fieldLabel}>Legacy ASPX Path</label>
+            <input
+              className={styles.input}
+              value={legacyAspxPath}
+              onChange={(e) => setLegacyAspxPath(e.target.value)}
+              placeholder="/Old-Article-Path.aspx"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Footer Bar */}
+      <div
+        className={styles.toolbar}
+        style={{
+          marginBottom: 0,
+          borderTop: '1px solid #e3e8e5',
+          paddingTop: '1rem',
+        }}
+      >
+        <label
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.45rem',
+            fontSize: '0.84rem',
+            fontWeight: 600,
+            cursor: 'pointer',
+          }}
         >
-          <Save size={15} />
-          <span>{isSaving ? 'Saving…' : 'Save Article'}</span>
-        </button>
+          <input
+            type="checkbox"
+            checked={featured}
+            onChange={(e) => setFeatured(e.target.checked)}
+          />
+          <span>Feature on Homepage / Top</span>
+        </label>
+        <div className={styles.rowActions}>
+          <button type="button" className={styles.btn} onClick={onClose}>
+            Cancel
+          </button>
+          <button
+            type="submit"
+            className={`${styles.btn} ${styles.btnPrimary}`}
+            disabled={isSaving}
+          >
+            <Save size={15} />
+            <span>
+              {isSaving
+                ? 'Saving…'
+                : index === -1
+                  ? 'Publish Article'
+                  : 'Save & Update Article'}
+            </span>
+          </button>
+        </div>
       </div>
     </form>
   );
@@ -991,6 +1613,483 @@ function SocialLinksEditForm({
         >
           <Save size={15} />
           <span>{isSaving ? 'Saving…' : 'Save Social Links'}</span>
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function EventVenueEditForm({
+  propertySlug,
+  venue,
+  isSaving,
+  onClose,
+  onSave,
+}: {
+  propertySlug: PropertySlug;
+  venue: EventVenue;
+  isSaving: boolean;
+  onClose: () => void;
+  onSave: (payload: Record<string, unknown>) => Promise<void>;
+}) {
+  const [title, setTitle] = useState(venue.title);
+  const [category, setCategory] = useState<EventVenue['category']>(venue.category);
+  const [capacityLabel, setCapacityLabel] = useState(venue.capacityLabel || '');
+  const [description, setDescription] = useState(venue.description);
+  const [verificationStatus, setVerificationStatus] = useState<VerificationStatus>(
+    venue.verificationStatus
+  );
+  const [imageSrc, setImageSrc] = useState(venue.image?.src || '');
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    void onSave({
+      action: 'update_event_venue',
+      property: propertySlug,
+      venueId: venue.id,
+      data: {
+        title,
+        category,
+        capacityLabel,
+        description,
+        verificationStatus,
+        imageSrc,
+      },
+    });
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className={styles.loginForm}>
+      <ModalHeader
+        title={`Edit ${venue.title}`}
+        subtitle={`${propertySlug} · Event Venue`}
+        onClose={onClose}
+      />
+      <ImageUploadField
+        label="Venue Cover Image"
+        folder="properties"
+        value={imageSrc}
+        onChange={setImageSrc}
+      />
+      <div className={styles.fieldGroup}>
+        <label className={styles.fieldLabel}>Venue Title</label>
+        <input
+          type="text"
+          className={styles.input}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          required
+        />
+      </div>
+      <div className={styles.twoCol}>
+        <div className={styles.fieldGroup}>
+          <label className={styles.fieldLabel}>Category</label>
+          <select
+            className={styles.select}
+            value={category}
+            onChange={(e) => setCategory(e.target.value as EventVenue['category'])}
+          >
+            <option value="wedding">Wedding</option>
+            <option value="banquet">Banquet</option>
+            <option value="conference">Conference</option>
+            <option value="reception">Reception</option>
+            <option value="dining">Dining</option>
+            <option value="celebration">Celebration</option>
+            <option value="tour">Tour</option>
+          </select>
+        </div>
+        <div className={styles.fieldGroup}>
+          <label className={styles.fieldLabel}>Capacity Label</label>
+          <input
+            type="text"
+            className={styles.input}
+            value={capacityLabel}
+            onChange={(e) => setCapacityLabel(e.target.value)}
+            placeholder="e.g. Up to 350 guests"
+          />
+        </div>
+      </div>
+      <div className={styles.fieldGroup}>
+        <label className={styles.fieldLabel}>Verification Status</label>
+        <select
+          className={styles.select}
+          value={verificationStatus}
+          onChange={(e) => setVerificationStatus(e.target.value as VerificationStatus)}
+        >
+          <option value="verified">verified</option>
+          <option value="placeholder">placeholder</option>
+          <option value="external-pending">external-pending</option>
+        </select>
+      </div>
+      <div className={styles.fieldGroup}>
+        <label className={styles.fieldLabel}>Description</label>
+        <textarea
+          rows={3}
+          className={styles.input}
+          style={{ resize: 'vertical' }}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          required
+        />
+      </div>
+      <div className={styles.toolbar} style={{ marginBottom: 0 }}>
+        <button type="button" className={styles.btn} onClick={onClose}>
+          Cancel
+        </button>
+        <button
+          type="submit"
+          className={`${styles.btn} ${styles.btnPrimary}`}
+          disabled={isSaving}
+        >
+          <Save size={15} />
+          <span>{isSaving ? 'Saving…' : 'Save Venue'}</span>
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function ExperienceEditForm({
+  propertySlug,
+  experience,
+  isSaving,
+  onClose,
+  onSave,
+}: {
+  propertySlug: PropertySlug;
+  experience: Experience;
+  isSaving: boolean;
+  onClose: () => void;
+  onSave: (payload: Record<string, unknown>) => Promise<void>;
+}) {
+  const [title, setTitle] = useState(experience.title);
+  const [description, setDescription] = useState(experience.description);
+  const [verificationStatus, setVerificationStatus] = useState<VerificationStatus>(
+    experience.verificationStatus
+  );
+  const [imageSrc, setImageSrc] = useState(experience.image?.src || '');
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    void onSave({
+      action: 'update_experience',
+      property: propertySlug,
+      experienceId: experience.id,
+      data: {
+        title,
+        description,
+        verificationStatus,
+        imageSrc,
+      },
+    });
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className={styles.loginForm}>
+      <ModalHeader
+        title={`Edit ${experience.title}`}
+        subtitle={`${propertySlug} · Experience`}
+        onClose={onClose}
+      />
+      <ImageUploadField
+        label="Experience Image"
+        folder="properties"
+        value={imageSrc}
+        onChange={setImageSrc}
+      />
+      <div className={styles.fieldGroup}>
+        <label className={styles.fieldLabel}>Title</label>
+        <input
+          type="text"
+          className={styles.input}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          required
+        />
+      </div>
+      <div className={styles.fieldGroup}>
+        <label className={styles.fieldLabel}>Verification Status</label>
+        <select
+          className={styles.select}
+          value={verificationStatus}
+          onChange={(e) => setVerificationStatus(e.target.value as VerificationStatus)}
+        >
+          <option value="verified">verified</option>
+          <option value="placeholder">placeholder</option>
+          <option value="external-pending">external-pending</option>
+        </select>
+      </div>
+      <div className={styles.fieldGroup}>
+        <label className={styles.fieldLabel}>Description</label>
+        <textarea
+          rows={3}
+          className={styles.input}
+          style={{ resize: 'vertical' }}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          required
+        />
+      </div>
+      <div className={styles.toolbar} style={{ marginBottom: 0 }}>
+        <button type="button" className={styles.btn} onClick={onClose}>
+          Cancel
+        </button>
+        <button
+          type="submit"
+          className={`${styles.btn} ${styles.btnPrimary}`}
+          disabled={isSaving}
+        >
+          <Save size={15} />
+          <span>{isSaving ? 'Saving…' : 'Save Experience'}</span>
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function GalleryImageEditForm({
+  propertySlug,
+  propertyName,
+  zones,
+  image,
+  isSaving,
+  onClose,
+  onSave,
+}: {
+  propertySlug: PropertySlug;
+  propertyName: string;
+  zones: GalleryZoneConfig[];
+  image: {
+    id?: string;
+    src: string;
+    title?: string;
+    description?: string;
+    alt: string;
+    category?: string;
+    zone?: string;
+    order?: number;
+    published?: boolean;
+    display3d?: Gallery3DSettings;
+  };
+  isSaving: boolean;
+  onClose: () => void;
+  onSave: (payload: Record<string, unknown>) => Promise<void>;
+}) {
+  const [src, setSrc] = useState(image.src);
+  const [title, setTitle] = useState(image.title ?? image.alt);
+  const [alt, setAlt] = useState(image.alt);
+  const [description, setDescription] = useState(image.description ?? '');
+  const [category, setCategory] = useState(image.category || 'grounds');
+  const [zone, setZone] = useState(
+    image.zone || zones[0]?.id || image.category || 'grounds'
+  );
+  const [published, setPublished] = useState(image.published !== false);
+  const [frameStyle, setFrameStyle] = useState<'large' | 'medium' | 'small'>(
+    image.display3d?.frameStyle ?? 'medium'
+  );
+  const [frameFinish, setFrameFinish] = useState<'bronze' | 'walnut' | 'matteBlack'>(
+    image.display3d?.frameFinish ?? 'bronze'
+  );
+  const [orientation, setOrientation] = useState<'landscape' | 'portrait'>(
+    image.display3d?.orientation ?? 'landscape'
+  );
+  const [featured, setFeatured] = useState(Boolean(image.display3d?.featured));
+
+  const isEditing = Boolean(image.id);
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!src.trim() || !alt.trim()) return;
+    await onSave({
+      action: 'save_gallery_image',
+      slug: propertySlug,
+      id: image.id,
+      data: {
+        id: image.id,
+        src: src.trim(),
+        title: title.trim() || alt.trim(),
+        description: description.trim() || undefined,
+        alt: alt.trim(),
+        category: category.trim() || 'grounds',
+        zone: zone.trim() || 'grounds',
+        order: image.order,
+        published,
+        display3d: {
+          frameStyle,
+          frameFinish,
+          orientation,
+          featured,
+        },
+      },
+    });
+  };
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <ModalHeader
+        title={isEditing ? 'Edit Gallery Image' : 'Add Gallery Image'}
+        subtitle={`${propertyName} · Gallery & 3D Exhibition`}
+        onClose={onClose}
+      />
+      <ImageUploadField
+        label="Gallery Image"
+        folder="properties"
+        value={src}
+        onChange={setSrc}
+      />
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+        <div className={styles.fieldGroup}>
+          <label className={styles.fieldLabel}>Title</label>
+          <input
+            type="text"
+            className={styles.input}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="e.g. Dusk over the Courtyard"
+          />
+        </div>
+        <div className={styles.fieldGroup}>
+          <label className={styles.fieldLabel}>Alt Text</label>
+          <input
+            type="text"
+            className={styles.input}
+            value={alt}
+            onChange={(e) => setAlt(e.target.value)}
+            placeholder="Accessible description of the photo"
+            required
+          />
+        </div>
+      </div>
+      <div className={styles.fieldGroup}>
+        <label className={styles.fieldLabel}>Description</label>
+        <textarea
+          rows={2}
+          className={styles.input}
+          style={{ resize: 'vertical' }}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="Short editorial caption shown in the 3D gallery viewer"
+        />
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+        <div className={styles.fieldGroup}>
+          <label className={styles.fieldLabel}>Category</label>
+          <input
+            type="text"
+            className={styles.input}
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            placeholder="grounds, cottage, dining, pool"
+          />
+        </div>
+        <div className={styles.fieldGroup}>
+          <label className={styles.fieldLabel}>Exhibition Zone</label>
+          <select
+            className={styles.select}
+            value={zone}
+            onChange={(e) => setZone(e.target.value)}
+          >
+            {zones.map((z) => (
+              <option key={z.id} value={z.id}>
+                {z.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div
+        style={{
+          padding: '0.75rem',
+          borderRadius: '10px',
+          border: '1px solid rgba(18, 36, 30, 0.14)',
+          background: 'rgba(242, 238, 232, 0.5)',
+          marginBottom: '1rem',
+        }}
+      >
+        <div className={styles.fieldLabel} style={{ marginBottom: '0.5rem' }}>
+          3D Display Settings
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.6rem' }}>
+          <div>
+            <label className={styles.fieldLabel} style={{ fontSize: '0.7rem' }}>
+              Frame Size
+            </label>
+            <select
+              className={styles.select}
+              value={frameStyle}
+              onChange={(e) =>
+                setFrameStyle(e.target.value as 'large' | 'medium' | 'small')
+              }
+            >
+              <option value="large">Large</option>
+              <option value="medium">Medium</option>
+              <option value="small">Small</option>
+            </select>
+          </div>
+          <div>
+            <label className={styles.fieldLabel} style={{ fontSize: '0.7rem' }}>
+              Frame Finish
+            </label>
+            <select
+              className={styles.select}
+              value={frameFinish}
+              onChange={(e) =>
+                setFrameFinish(e.target.value as 'bronze' | 'walnut' | 'matteBlack')
+              }
+            >
+              <option value="bronze">Antique Bronze</option>
+              <option value="walnut">Walnut</option>
+              <option value="matteBlack">Matte Black</option>
+            </select>
+          </div>
+          <div>
+            <label className={styles.fieldLabel} style={{ fontSize: '0.7rem' }}>
+              Orientation
+            </label>
+            <select
+              className={styles.select}
+              value={orientation}
+              onChange={(e) =>
+                setOrientation(e.target.value as 'landscape' | 'portrait')
+              }
+            >
+              <option value="landscape">Landscape</option>
+              <option value="portrait">Portrait</option>
+            </select>
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: '1.25rem', marginTop: '0.65rem' }}>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.84rem' }}>
+            <input
+              type="checkbox"
+              checked={featured}
+              onChange={(e) => setFeatured(e.target.checked)}
+            />
+            <span>Featured in 3D Hero</span>
+          </label>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.84rem' }}>
+            <input
+              type="checkbox"
+              checked={published}
+              onChange={(e) => setPublished(e.target.checked)}
+            />
+            <span>Published (visible publicly)</span>
+          </label>
+        </div>
+      </div>
+
+      <div className={styles.toolbar} style={{ marginBottom: 0 }}>
+        <button type="button" className={styles.btn} onClick={onClose}>
+          Cancel
+        </button>
+        <button
+          type="submit"
+          className={`${styles.btn} ${styles.btnPrimary}`}
+          disabled={isSaving || !src.trim() || !alt.trim()}
+        >
+          <Save size={15} />
+          <span>{isSaving ? 'Saving…' : isEditing ? 'Save Changes' : 'Add Image'}</span>
         </button>
       </div>
     </form>

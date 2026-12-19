@@ -29,7 +29,7 @@ const PILLARS = [
   {
     num: '03',
     title: 'Grand Gatherings',
-    copy: '50,000 sq. ft. International Convention Centres, soundproof conference halls, and sunlit celebration lawns for milestone events.',
+    copy: '50,000 sq. ft. International Convention Centers, soundproof conference halls, and sunlit celebration lawns for milestone events.',
   },
   {
     num: '04',
@@ -92,7 +92,7 @@ export default function AboutPage() {
                 In Bodhgaya, every building on the Hathiyar estate is a distinct response to the
                 local climate — from grass-clad cave cottages facing the swimming pool and the
                 river Falgu to pine-panelled pyramid cottages, thermally insulated igloo houses,
-                and stilt-built timber cottages.
+                and stilt-built Vertex Villas.
               </p>
               <p className={styles.body}>
                 Extending that same stillness into Jharkhand, Sambodhi Retreat Dhanbad pairs
@@ -180,7 +180,7 @@ export default function AboutPage() {
                 <h3 className={styles.destTitle}>Sambodhi Retreat Bodhgaya</h3>
                 <p className={styles.destDesc}>
                   Sixty rooms across seven architectural forms beside the river Falgu, with an
-                  international convention centre, wellness pool, and organic dining.
+                  international convention center, wellness pool, and organic dining.
                 </p>
                 <p className={styles.destMeta}>
                   Hathiyar, Bodhgaya, Gaya, Bihar — 824231 &middot; +91 74885 35210 &middot; Rooms

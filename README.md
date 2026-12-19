@@ -8,7 +8,7 @@ The official multi-property web application for **Sambodhi Retreat**, presenting
 
 - **Framework:** Next.js 15 (`^15.3.2`) App Router with React 19 (`^19.1.0`) and TypeScript (`^5.8.3`)
 - **Styling:** CSS Modules + global design tokens (`src/styles/tokens.css`, `src/styles/globals.css`)
-- **Typography:** `Cormorant Garamond` (display) & `Manrope` (body/UI) via `next/font/google`
+- **Typography:** Self-hosted `Cormorant Garamond` (display) & `Manrope` (body/UI) for the public site, and self-hosted `Inter` (`src/app/admin/layout.tsx`) for `/admin`, all via `next/font/local` (`src/app/fonts/`)
 - **Motion & Interaction:** GSAP (`^3.15.1`) + ScrollTrigger, Lenis (`^1.3.30`) smooth scroll, Motion (`^12.12.1`), custom cursor (`CustomCursor`)
 - **Forms & Validation:** `react-hook-form`, `@hookform/resolvers`, `zod`
 - **Cloudflare & Storage:** `@opennextjs/cloudflare`, `wrangler`, Cloudflare Workers & Cloudflare D1 (booking persistence)
@@ -41,9 +41,16 @@ sambodhi_retreat01/
 │   │   ├── layout.tsx                Root layout, fonts, global styles, header/footer & motion controller
 │   │   ├── page.tsx                  Main landing page (/) — Hero, Story, Destinations, Contact
 │   │   ├── about/                    About Sambodhi Retreat (/about)
+│   │   ├── admin/                    Protected operational console (/admin) with Inter layout
 │   │   ├── api/
-│   │   │   └── bookings/route.ts     POST /api/bookings endpoint (Cloudflare D1 storage)
-│   │   ├── blog/                     Editorial journal index (/blog) & article pages (/blog/[slug])
+│   │   │   ├── admin/                Admin auth, bookings, content CMS, D1 telemetry, upload & users APIs
+│   │   │   ├── bookings/route.ts     POST /api/bookings endpoint (Cloudflare D1 storage)
+│   │   │   ├── content/live/         GET /api/content/live (merged CMS overrides)
+│   │   │   ├── cookie-config/        GET /api/cookie-config (dynamic cookie & telemetry config)
+│   │   │   ├── enquiries/            POST /api/enquiries
+│   │   │   ├── newsletter/           POST /api/newsletter
+│   │   │   └── telemetry/consent/    POST /api/telemetry/consent (device & consent signals)
+│   │   ├── blog/                     Editorial journal index (/blog) & 2-column articles (/blog/[slug])
 │   │   ├── book/                     Unified booking enquiry page (/book?property=bodhgaya|dhanbad)
 │   │   ├── contact/                  Contact & property locations (/contact)
 │   │   ├── privacy-policy/           Privacy Policy (/privacy-policy)
@@ -57,7 +64,8 @@ sambodhi_retreat01/
 │   │   └── sitemap.ts                Generated sitemap.xml
 │   ├── components/
 │   │   ├── accommodation/            Room cards & category filter components
-│   │   ├── blog/                     Blog card component
+│   │   ├── admin/                    AdminDashboardClient, AdminContentModals, AdminUserModal, AdminLoginForm
+│   │   ├── blog/                     BlogCard & BlogStayEnquiryCard (sticky consultation sidebar)
 │   │   ├── book/                     Interactive booking request client (BookNowClient)
 │   │   ├── destination/              Property destination card
 │   │   ├── hero/                     Reusable Hero component
@@ -79,8 +87,8 @@ sambodhi_retreat01/
 │   │   ├── dining/live-menu.ts       Structured on-site restaurant menu categories & dishes
 │   │   └── properties/               Property configs (bodhgaya.ts, bodhgaya-rooms.ts,
 │   │                                 dhanbad.ts, legacy-home.ts)
-│   ├── lib/                          Booking resolver, Cloudflare D1 helper, constants, GSAP helpers,
-│   │                                 legacy routes, redirects, SEO metadata builder, Zod validation
+│   ├── lib/                          Booking resolver, Cloudflare D1 helpers, CMS overrides, cookie config,
+│   │                                 constants, GSAP helpers, legacy routes, SEO metadata & Zod schemas
 │   ├── styles/                       tokens.css & globals.css
 │   └── types/                        Shared TypeScript interfaces (content.ts)
 ├── tests/
@@ -107,6 +115,7 @@ sambodhi_retreat01/
 | **Legal** | `/privacy-policy`, `/terms`, `/cancellation-and-refunds` |
 | **Bodhgaya** | `/bodhgaya`, `/bodhgaya/accommodations`, `/bodhgaya/accommodations/[slug]`, `/bodhgaya/banquet-halls`, `/bodhgaya/event-venue`, `/bodhgaya/dining`, `/bodhgaya/dining/menu`, `/bodhgaya/gallery`, `/bodhgaya/booking` |
 | **Dhanbad** | `/dhanbad`, `/dhanbad/accommodations`, `/dhanbad/dining`, `/dhanbad/dining/menu`, `/dhanbad/experiences`, `/dhanbad/gallery`, `/dhanbad/booking` |
+| **Admin Console** | `/admin` (Executive Overview, Bookings & Enquiries, Cloudflare D1 & Cookie Config, Properties, Venues & Experiences, Dining & Live Menu, Blog CMS, Users & RBAC, System) |
 
 ---
 
@@ -114,7 +123,7 @@ sambodhi_retreat01/
 
 ### 1. Visual System & Layout Shells
 - **Palette & Typography:** Deep forest green (`#17291e`), warm cream (`#f2eee8`), ivory (`#faf9f5`), sage (`#cfd3bd`), and champagne gold (`#a98a4a` / `#c6a667`), paired with `Cormorant Garamond` display headings and `Manrope` body copy.
-- **Navigation & Luminance-Aware Contrast:** Both the main landing page (`HomeNav`) and property landing pages (`LegacyPropertyHome`) use a transparent fixed header where the centered logo smoothly slides left on scroll via GSAP ScrollTrigger and automatically crossfades between light (`/images/logo.webp`) and dark (`/images/logo-landing.webp`) variants based on background luminance (`document.elementsFromPoint`). Inner editorial pages share `EditorialPageShell` with transparent scroll-aware contrast switching for the logo, `Book a Stay`, and call controls.
+- **Navigation & Footer Architecture:** Every public page uses the transparent, scroll-aligned logo-only header (`HomeNav` via `Header.tsx`). The main landing page (`/`) uses `HomeFooter`, while every other public page renders the dark editorial `FooterSection` via `FooterGate.tsx` (automatically matching Bodhgaya or Dhanbad details by route). `/admin` runs in an isolated shell without public headers or footers.
 - **Smooth Scrolling & Custom Cursor:** `SiteMotionController` initializes **Lenis** smooth scrolling synchronized with GSAP `ScrollTrigger` (respecting `prefers-reduced-motion`). Desktop pointer devices get `CustomCursor` with click firework bursts, a `VIEW` badge on `#gallery` tiles (`data-cursor="view"`), and glassmorphic labels on curated showcase images (`data-cursor-label`).
 
 ### 2. Property Landing Architecture (`/bodhgaya` & `/dhanbad`)
@@ -176,7 +185,7 @@ Open `http://localhost:3000` in your browser.
 | Command | Purpose |
 | --- | --- |
 | `npm run dev` | Start Next.js development server |
-| `npm run build` | Build optimized production bundle (`51` static/SSG + dynamic routes) |
+| `npm run build` | Build optimized production bundle (`63` static/SSG + dynamic routes) |
 | `npm run start` | Serve the production build |
 | `npm run cf:build` | Build Next.js + OpenNext bundle for Cloudflare Workers (`.open-next/`) |
 | `npm run cf:preview` | Build and preview locally in the Cloudflare Workers runtime (`wrangler dev`) |

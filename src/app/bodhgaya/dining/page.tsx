@@ -87,6 +87,46 @@ export default function BodhgayaDiningPage() {
               />
             </div>
           </div>
+
+          <div className={styles.split} style={{ marginTop: 'clamp(3rem, 6vw, 4.5rem)' }}>
+            <div>
+              <p className={styles.eyebrow}>
+                <span className={styles.eyebrowDot} aria-hidden="true" />
+                <span>Garden Café</span>
+              </p>
+              <h2 className={styles.heading}>
+                Bamboo <em>Cafe</em>
+              </h2>
+              <p className={styles.lede}>
+                An open, unhurried corner for fresh brews and light plates.
+              </p>
+              <p className={styles.body}>
+                Tucked beside the Bodhgaya grounds, Bamboo Cafe serves freshly brewed coffees,
+                artisanal teas, refreshing coolers, and café classics throughout the day &mdash;
+                whether you are stopping in after a morning walk or lingering over evening
+                conversation.
+              </p>
+              <div className={styles.actionsRow}>
+                <Link className={styles.btnGold} href="/bodhgaya/dining/menu">
+                  <span>Explore Café Menu</span>
+                  <LegacyBtnArrow />
+                </Link>
+              </div>
+            </div>
+
+            <div
+              className={`${styles.frame} ${styles.framePortrait}`}
+              data-cursor-label="Bamboo Cafe"
+            >
+              <Image
+                src="/images/bodhgaya/dining/coffee.webp"
+                alt="Bamboo Cafe coffee and refreshments at Sambodhi Retreat Bodhgaya"
+                fill
+                sizes="(max-width: 960px) 100vw, 48vw"
+                className={styles.coverImg}
+              />
+            </div>
+          </div>
         </div>
       </section>
 

@@ -35,7 +35,10 @@ export default function DhanbadGalleryPage() {
           />
 
           <div className={styles.galleryWrap}>
-            <GalleryWithLightbox images={DHANBAD_PROPERTY.gallery} />
+            <GalleryWithLightbox
+              images={DHANBAD_PROPERTY.gallery}
+              propertySlug="dhanbad"
+            />
           </div>
 
           <div className={styles.actions}>

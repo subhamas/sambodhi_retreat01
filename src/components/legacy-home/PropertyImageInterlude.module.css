@@ -1,0 +1,35 @@
+.section {
+  position: relative;
+  width: 100%;
+  height: 90vh;
+  height: 90dvh;
+  overflow: hidden;
+  background-color: #12241e;
+}
+
+@media (min-width: 1441px) {
+  .section {
+    height: 125vh;
+    height: 125dvh;
+  }
+}
+
+@media (max-width: 768px) {
+  .section {
+    height: 75vw;
+  }
+}
+
+.media {
+  position: absolute;
+  left: 0;
+  top: -25%;
+  width: 100%;
+  height: 150%;
+  will-change: transform;
+}
+
+.image {
+  object-fit: cover;
+  object-position: center;
+}

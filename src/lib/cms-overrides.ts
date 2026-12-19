@@ -4,7 +4,31 @@ import { BRAND } from '@/data/brand';
 import { LIVE_MENU_ITEMS, type LiveMenuItem } from '@/data/dining/live-menu';
 import { BODHGAYA_PROPERTY } from '@/data/properties/bodhgaya';
 import { DHANBAD_PROPERTY } from '@/data/properties/dhanbad';
-import type { Property, PropertySlug, Room, VerificationStatus } from '@/types/content';
+import {
+  DEFAULT_COOKIE_CONFIG,
+  resolveCookieConfig,
+  type CookieConfig,
+} from '@/lib/cookie-config';
+import type {
+  EventVenue,
+  Experience,
+  Gallery3DSettings,
+  GalleryZoneConfig,
+  MediaAsset,
+  Property,
+  PropertySlug,
+  Room,
+  VerificationStatus,
+} from '@/types/content';
+
+export { DEFAULT_COOKIE_CONFIG, resolveCookieConfig, type CookieConfig };
+
+export interface BlogContentSection {
+  heading?: string;
+  paragraphs: string[];
+  imageSrc?: string;
+  quote?: string;
+}
 
 export type BlogPostIndexItem = {
   slug: string;
@@ -14,7 +38,31 @@ export type BlogPostIndexItem = {
   coverSrc: string;
   coverAlt: string;
   tags: string[];
+  category?: string;
+  authorName?: string;
+  authorRole?: string;
+  readTime?: string;
+  publishedDate?: string;
+  takeaways?: string[];
+  sections?: BlogContentSection[];
+  metaTitle?: string;
+  metaKeywords?: string;
+  metaDescription?: string;
+  featured?: boolean;
 };
+
+export interface GalleryImageOverride {
+  id?: string;
+  src: string;
+  title?: string;
+  description?: string;
+  alt: string;
+  category?: string;
+  zone?: string;
+  order?: number;
+  published?: boolean;
+  display3d?: Gallery3DSettings;
+}
 
 export interface PropertyOverride {
   name?: string;
@@ -25,6 +73,34 @@ export interface PropertyOverride {
   emails?: string[];
   address?: string;
   heroImageSrc?: string;
+  gallery?: GalleryImageOverride[];
+  galleryZones?: GalleryZoneConfig[];
+}
+
+export const DEFAULT_GALLERY_ZONES: GalleryZoneConfig[] = [
+  { id: 'grounds', label: 'Grounds & Gardens', order: 0 },
+  { id: 'cottages', label: 'Cottages & Stays', order: 1 },
+  { id: 'dining', label: 'Dining & Lounge', order: 2 },
+  { id: 'events', label: 'Venues & Gatherings', order: 3 },
+];
+
+export function createStableGalleryId(
+  slug: PropertySlug,
+  src: string,
+  index: number
+): string {
+  const input = `${slug}:${src}:${index}`;
+  let hash = 2166136261;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `gal-${slug}-${(hash >>> 0).toString(36)}`;
+}
+
+export function generateNewGalleryId(slug: PropertySlug): string {
+  const rand = Math.random().toString(36).slice(2, 7);
+  return `gal-${slug}-${Date.now().toString(36)}-${rand}`;
 }
 
 export interface RoomOverride {
@@ -48,6 +124,22 @@ export interface DiningVenueOverride {
   imageSrc?: string;
 }
 
+export interface EventVenueOverride {
+  title?: string;
+  category?: EventVenue['category'];
+  capacityLabel?: string;
+  description?: string;
+  verificationStatus?: VerificationStatus;
+  imageSrc?: string;
+}
+
+export interface ExperienceOverride {
+  title?: string;
+  description?: string;
+  verificationStatus?: VerificationStatus;
+  imageSrc?: string;
+}
+
 export type SocialLinksMap = {
   instagram: string;
   facebook: string;
@@ -59,9 +151,12 @@ export interface CmsOverridesState {
   properties: Partial<Record<PropertySlug, PropertyOverride>>;
   rooms: Record<string, RoomOverride>;
   diningVenues: Record<string, DiningVenueOverride>;
+  eventVenues: Record<string, EventVenueOverride>;
+  experiences: Record<string, ExperienceOverride>;
   menuItems: LiveMenuItem[] | null;
   blogPosts: BlogPostIndexItem[] | null;
   socialLinks: Partial<SocialLinksMap> | null;
+  cookieConfig: Partial<CookieConfig> | null;
   updatedAt: string | null;
 }
 
@@ -72,9 +167,12 @@ function emptyOverrides(): CmsOverridesState {
     properties: {},
     rooms: {},
     diningVenues: {},
+    eventVenues: {},
+    experiences: {},
     menuItems: null,
     blogPosts: null,
     socialLinks: null,
+    cookieConfig: null,
     updatedAt: null,
   };
 }
@@ -254,12 +352,16 @@ export async function saveCmsOverrides(
   return { backend: 'local-file' };
 }
 
-export function applyOverridesToContent(state: CmsOverridesState): {
+export function applyOverridesToContent(
+  state: CmsOverridesState,
+  options?: { includeUnpublished?: boolean }
+): {
   properties: Property[];
   menuItems: LiveMenuItem[];
   blogPosts: BlogPostIndexItem[];
   socialLinks: SocialLinksMap;
 } {
+  const includeUnpublished = options?.includeUnpublished ?? false;
   const baseProperties: Property[] = [BODHGAYA_PROPERTY, DHANBAD_PROPERTY];
 
   const properties = baseProperties.map((prop) => {
@@ -288,6 +390,34 @@ export function applyOverridesToContent(state: CmsOverridesState): {
         emails: propOverride?.emails ?? prop.contact.emails,
         address: propOverride?.address ?? prop.contact.address,
       },
+      gallery: (() => {
+        const rawGallery: Array<GalleryImageOverride | MediaAsset> =
+          propOverride?.gallery ?? prop.gallery;
+        const normalized: MediaAsset[] = rawGallery.map((g, idx) => ({
+          id: g.id || createStableGalleryId(prop.slug, g.src, idx),
+          src: g.src,
+          title: g.title || g.alt,
+          description: g.description,
+          alt: g.alt,
+          category: g.category || 'grounds',
+          zone: g.zone || g.category || 'grounds',
+          order: typeof g.order === 'number' ? g.order : idx,
+          published: g.published !== false,
+          display3d: g.display3d,
+          property: prop.slug,
+          verificationStatus:
+            'verificationStatus' in g && g.verificationStatus
+              ? g.verificationStatus
+              : ('verified' as const),
+        }));
+        normalized.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+        return includeUnpublished
+          ? normalized
+          : normalized.filter((item) => item.published !== false);
+      })(),
+      galleryZones: (propOverride?.galleryZones ?? DEFAULT_GALLERY_ZONES)
+        .slice()
+        .sort((a, b) => a.order - b.order),
       rooms: prop.rooms.map((room) => {
         const roomOverride = state.rooms[`${prop.slug}:${room.id}`];
         if (!roomOverride) return room;
@@ -344,6 +474,48 @@ export function applyOverridesToContent(state: CmsOverridesState): {
                 ...venue.images.slice(1),
               ]
             : venue.images,
+        };
+      }),
+      eventVenues: prop.eventVenues.map((venue): EventVenue => {
+        const venueOverride = state.eventVenues?.[`${prop.slug}:${venue.id}`];
+        if (!venueOverride) return venue;
+        return {
+          ...venue,
+          title: venueOverride.title ?? venue.title,
+          category: venueOverride.category ?? venue.category,
+          capacityLabel: venueOverride.capacityLabel ?? venue.capacityLabel,
+          description: venueOverride.description ?? venue.description,
+          verificationStatus:
+            venueOverride.verificationStatus ?? venue.verificationStatus,
+          image: venueOverride.imageSrc
+            ? {
+                ...(venue.image ?? {
+                  alt: venueOverride.title ?? venue.title,
+                  verificationStatus: 'verified' as const,
+                }),
+                src: venueOverride.imageSrc,
+              }
+            : venue.image,
+        };
+      }),
+      experiences: prop.experiences.map((exp): Experience => {
+        const expOverride = state.experiences?.[`${prop.slug}:${exp.id}`];
+        if (!expOverride) return exp;
+        return {
+          ...exp,
+          title: expOverride.title ?? exp.title,
+          description: expOverride.description ?? exp.description,
+          verificationStatus:
+            expOverride.verificationStatus ?? exp.verificationStatus,
+          image: expOverride.imageSrc
+            ? {
+                ...(exp.image ?? {
+                  alt: expOverride.title ?? exp.title,
+                  verificationStatus: 'verified' as const,
+                }),
+                src: expOverride.imageSrc,
+              }
+            : exp.image,
         };
       }),
     };

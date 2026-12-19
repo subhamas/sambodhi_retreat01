@@ -5,15 +5,10 @@ import Link from 'next/link';
 import { useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import type { LegacyPropertyHomeConfig } from '@/data/properties/legacy-home';
-import {
-  getGsapPlugins,
-  prefersReducedMotion as prefersReducedMotionMedia,
-} from '@/lib/gsap';
 import { AccommodationsScrollSection } from './AccommodationsScrollSection';
 import { AmenitiesSection } from './AmenitiesSection';
 import { CustomCursor } from './CustomCursor';
 import { DiningSection } from './DiningSection';
-import { FooterSection } from './FooterSection';
 import { GallerySection } from './GallerySection';
 import {
   LegacyBtnArrow,
@@ -25,6 +20,7 @@ import {
   LegacyRouteIcon,
 } from './LegacyIcons';
 import styles from './LegacyPropertyHome.module.css';
+import { PropertyImageInterlude } from './PropertyImageInterlude';
 import { StorySection } from './StorySection';
 import { VenuesSection } from './VenuesSection';
 import { VillasSection } from './VillasSection';
@@ -37,140 +33,10 @@ export function LegacyPropertyHome({
   config: LegacyPropertyHomeConfig;
 }) {
   const prefersReducedMotion = useReducedMotion();
-  const headerRef = useRef<HTMLElement>(null);
-  const hdrTopRef = useRef<HTMLDivElement>(null);
-  const brandRef = useRef<HTMLAnchorElement>(null);
   const heroRef = useRef<HTMLElement>(null);
 
-  const [logoDark, setLogoDark] = useState(false);
   const [heroSlideIdx, setHeroSlideIdx] = useState(0);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
-
-  // Scroll-triggered center-to-left logo alignment on transparent header
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      return;
-    }
-
-    const headerEl = headerRef.current;
-    const hdrTopEl = hdrTopRef.current;
-    const brandEl = brandRef.current;
-    if (!headerEl || !hdrTopEl || !brandEl) {
-      return;
-    }
-
-    const reduced = prefersReducedMotionMedia();
-    const { gsap, ScrollTrigger } = getGsapPlugins();
-    let resizeObserver: ResizeObserver | undefined;
-
-    const ctx = gsap.context(() => {
-      const getLeftOffset = () => -(hdrTopEl.clientWidth / 2 - brandEl.offsetWidth / 2);
-
-      gsap.set(brandEl, { xPercent: -50, yPercent: -50, x: 0, scale: 1 });
-
-      const trigger = ScrollTrigger.create({
-        start: 48,
-        end: 'max',
-        invalidateOnRefresh: true,
-        onEnter: () => {
-          gsap.to(brandEl, {
-            x: getLeftOffset(),
-            scale: 0.85,
-            duration: reduced ? 0 : 0.42,
-            ease: 'power3.out',
-            overwrite: 'auto',
-          });
-        },
-        onLeaveBack: () => {
-          gsap.to(brandEl, {
-            x: 0,
-            scale: 1,
-            duration: reduced ? 0 : 0.42,
-            ease: 'power3.out',
-            overwrite: 'auto',
-          });
-        },
-        onRefresh: (self) => {
-          if (self.isActive) {
-            gsap.set(brandEl, { x: getLeftOffset(), scale: 0.85 });
-          } else {
-            gsap.set(brandEl, { x: 0, scale: 1 });
-          }
-        },
-      });
-
-      if (typeof ResizeObserver !== 'undefined') {
-        resizeObserver = new ResizeObserver(() => {
-          if (trigger.isActive) {
-            gsap.set(brandEl, { x: getLeftOffset() });
-          }
-        });
-        resizeObserver.observe(hdrTopEl);
-      }
-    }, headerRef);
-
-    return () => {
-      resizeObserver?.disconnect();
-      ctx.revert();
-    };
-  }, []);
-
-  // Switch between light and dark logo based on background luminance under the logo
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof document.elementsFromPoint !== 'function') {
-      return;
-    }
-
-    let raf = 0;
-    const parseLightLuminance = (bg: string): boolean | null => {
-      const match = bg.match(/rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)/);
-      if (!match) return null;
-      const alpha = match[4] !== undefined ? parseFloat(match[4]) : 1;
-      if (alpha === 0) return null;
-      const r = Number(match[1]);
-      const g = Number(match[2]);
-      const b = Number(match[3]);
-      const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-      return lum > 0.55;
-    };
-
-    const updateLogoContrast = () => {
-      raf = 0;
-      const headerEl = headerRef.current;
-      const brandEl = brandRef.current;
-      if (!headerEl || !brandEl) return;
-
-      const rect = brandEl.getBoundingClientRect();
-      const x = rect.left + rect.width / 2;
-      const y = rect.top + rect.height / 2;
-      const elements = document.elementsFromPoint(x, y);
-
-      let nextDark = false;
-      for (const el of elements) {
-        if (el === headerEl || headerEl.contains(el)) continue;
-        const bg = window.getComputedStyle(el).backgroundColor;
-        const isLight = parseLightLuminance(bg);
-        if (isLight !== null) {
-          nextDark = isLight;
-          break;
-        }
-      }
-      setLogoDark(nextDark);
-    };
-
-    const onScrollOrResize = () => {
-      if (!raf) raf = window.requestAnimationFrame(updateLogoContrast);
-    };
-
-    updateLogoContrast();
-    window.addEventListener('scroll', onScrollOrResize, { passive: true });
-    window.addEventListener('resize', onScrollOrResize, { passive: true });
-    return () => {
-      if (raf) window.cancelAnimationFrame(raf);
-      window.removeEventListener('scroll', onScrollOrResize);
-      window.removeEventListener('resize', onScrollOrResize);
-    };
-  }, []);
 
   // Hero reveal scroll progress (--hero-p)
   useEffect(() => {
@@ -242,47 +108,6 @@ export function LegacyPropertyHome({
   return (
     <div className={styles.legacyRoot}>
       <CustomCursor />
-
-      {/* Transparent Fixed Header with Scroll-Aligned Brand Logo */}
-      <header ref={headerRef} className={styles.hdr}>
-        <div ref={hdrTopRef} className={styles.hdrTop}>
-          <Link
-            ref={brandRef}
-            className={styles.brand}
-            href={`/${config.slug}`}
-            aria-label={`${config.propertyTitle}, home`}
-          >
-            <Image
-              src="/images/logo.webp"
-              alt=""
-              width={74}
-              height={74}
-              className={[
-                styles.brandImg,
-                styles.brandImgLight,
-                logoDark ? styles.brandImgHidden : '',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-              priority
-            />
-            <Image
-              src="/images/logo-landing.webp"
-              alt=""
-              width={74}
-              height={74}
-              className={[
-                styles.brandImg,
-                styles.brandImgDark,
-                logoDark ? styles.brandImgVisible : '',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-              priority
-            />
-          </Link>
-        </div>
-      </header>
 
       {/* Floating Book Button */}
       <Link
@@ -415,6 +240,20 @@ export function LegacyPropertyHome({
 
         {/* 3. Discover Luxury Amenities */}
         <AmenitiesSection amenities={config.amenities} />
+
+        {/* 3b. Full-bleed Parallax Image Depth Interlude */}
+        <PropertyImageInterlude
+          src={
+            config.slug === 'dhanbad'
+              ? '/images/dhanbad/aerial.webp'
+              : '/images/bodhgaya/interlude-igloo-pool.webp'
+          }
+          alt={
+            config.slug === 'dhanbad'
+              ? 'Aerial view of Sambodhi Retreat Dhanbad estate grounds'
+              : 'Aerial view of the circular swimming pool and white igloo cottages at Sambodhi Retreat Bodhgaya'
+          }
+        />
 
         {/* 4. Suites & Villas */}
         <VillasSection villas={config.villas} />
@@ -601,9 +440,6 @@ export function LegacyPropertyHome({
           </p>
         </div>
       )}
-
-      {/* 8. Editorial Footer */}
-      <FooterSection config={config} />
     </div>
   );
 }

@@ -1,0 +1,320 @@
+.curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  perspective: 1200px;
+}
+
+.curtainExiting {
+  pointer-events: none;
+}
+
+.curtainBg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 112%;
+  pointer-events: none;
+  transform-origin: top center;
+  will-change: transform;
+}
+
+.curtainBgImg {
+  object-fit: cover;
+  object-position: center bottom;
+}
+
+.curtainSheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 22, 17, 0.28) 0%,
+    rgba(18, 36, 30, 0.08) 45%,
+    rgba(8, 18, 14, 0.36) 100%
+  );
+  pointer-events: none;
+}
+
+.inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 1.5rem;
+}
+
+.emblemWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(210px, 38vw, 310px);
+  aspect-ratio: 1 / 1;
+}
+
+.ringTextSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  animation: spinRing 16s linear 1.55s infinite;
+}
+
+.ringText {
+  font-family: var(--font-cormorant, Georgia, serif);
+  font-size: 1.45rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  fill: #faf9f5;
+  text-transform: uppercase;
+}
+
+.ringChar {
+  opacity: 0;
+  animation: ringCharIn 0.25s ease forwards;
+}
+
+.logoStage {
+  position: relative;
+  width: 56%;
+  aspect-ratio: 280 / 235;
+  filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.35));
+}
+
+.part {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Cottage & doorway (bottom-left) */
+.hut {
+  left: 4%;
+  bottom: 0;
+  width: 45%;
+  height: auto;
+  z-index: 4;
+  animation: pieceRise 0.62s cubic-bezier(0.22, 1, 0.36, 1) 0.05s forwards;
+}
+
+.door {
+  left: 21.5%;
+  bottom: 0.8%;
+  width: 10%;
+  height: auto;
+  z-index: 5;
+  animation: piecePop 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards;
+}
+
+.palmGroup {
+  position: absolute;
+  inset: 0;
+  transform: translateX(9px);
+  pointer-events: none;
+}
+
+/* Twin crossed palm trunks reaching directly up to each crown */
+.trunkLeft {
+  left: 38.5%;
+  bottom: 0;
+  height: 82%;
+  width: auto;
+  z-index: 2;
+  transform-origin: bottom center;
+  animation: trunkGrow 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.32s forwards;
+}
+
+.trunkRight {
+  left: 42.5%;
+  bottom: 0;
+  height: 73%;
+  width: auto;
+  z-index: 2;
+  transform-origin: bottom center;
+  animation: trunkGrow 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.42s forwards;
+}
+
+.leaf {
+  height: auto;
+  z-index: 3;
+  --leaf-transform: rotate(0deg);
+  animation: frondUnfurl 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* ============================================================
+   Left Palm Trunk: 6 Individually Targeted Leaves (tip ~ 39.5%, 18%)
+   ============================================================ */
+.leftLeaf1 {
+  right: 60%;
+  top: 13%;
+  width: 25%;
+  transform-origin: right center;
+  --leaf-transform: rotate(30deg);
+}
+
+.leftLeaf2 {
+  right: 60%;
+  top: 15%;
+  width: 23%;
+  transform-origin: top right;
+  --leaf-transform: rotate(4deg);
+}
+
+.leftLeaf3 {
+  right: 59.5%;
+  top: 15%;
+  width: 20%;
+  transform-origin: top right;
+  --leaf-transform: rotate(-30deg);
+}
+
+.leftLeaf4 {
+  left: 45%;
+  top: 12%;
+  width: 22%;
+  transform-origin: bottom left;
+  --leaf-transform: rotate(-30deg);
+}
+
+.leftLeaf5 {
+  left: 40%;
+  top: 14%;
+  width: 20%;
+  transform-origin: top left;
+  --leaf-transform: rotate(12deg);
+}
+
+.leftLeaf6 {
+  left: 40%;
+  top: -10%;
+  width: 21%;
+  transform-origin: top left;
+  --leaf-transform: scaleX(-1) rotate(80deg);
+}
+
+/* ============================================================
+   Right Palm Trunk: 6 Individually Targeted Leaves (tip ~ 65.5%, 27%)
+   ============================================================ */
+.rightLeaf1 {
+  right: 34%;
+  top: 20%;
+  width: 23%;
+  transform-origin: right center;
+  --leaf-transform: rotate(90deg);
+}
+
+.rightLeaf2 {
+  right: 31%;
+  top: 25%;
+  width: 15%;
+  transform-origin: top right;
+  --leaf-transform: rotate(45deg);
+}
+
+.rightLeaf3 {
+  right: 33.5%;
+  top: 26%;
+  width: 18%;
+  transform-origin: top right;
+  --leaf-transform: rotate(-24deg);
+}
+
+.rightLeaf4 {
+  left: 68%;
+  top: 22%;
+  width: 23%;
+  transform-origin: bottom left;
+  --leaf-transform: rotate(4deg);
+}
+
+.rightLeaf5 {
+  left: 72%;
+  top: 23.5%;
+  width: 22%;
+  transform-origin: top left;
+  --leaf-transform: rotate(48deg);
+}
+
+.rightLeaf6 {
+  left: 83%;
+  top: 3%;
+  width: 25%;
+  transform-origin: top left;
+  --leaf-transform: scaleX(-1) rotate(45deg);
+}
+
+@keyframes ringCharIn {
+  to {
+    opacity: 0.92;
+  }
+}
+
+@keyframes spinRing {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pieceRise {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes piecePop {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes trunkGrow {
+  from {
+    opacity: 0;
+    transform: scaleY(0.18) translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1) translateY(0);
+  }
+}
+
+@keyframes frondUnfurl {
+  from {
+    opacity: 0;
+    transform: var(--leaf-transform);
+  }
+  to {
+    opacity: 1;
+    transform: var(--leaf-transform);
+  }
+}
+
+@keyframes loaderIn {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
