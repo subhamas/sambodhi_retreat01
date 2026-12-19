@@ -17,15 +17,21 @@ export interface PavilionMaterialSet {
   waterSurface: THREE.MeshPhysicalMaterial;
   waterfallSheet: THREE.MeshStandardMaterial;
   mossRock: THREE.MeshStandardMaterial;
+  mossCap: THREE.MeshStandardMaterial;
   pebble: THREE.MeshStandardMaterial;
+  riverPebble: THREE.MeshStandardMaterial;
   lotusPink: THREE.MeshStandardMaterial;
   lilyPad: THREE.MeshStandardMaterial;
   barkBrown: THREE.MeshStandardMaterial;
+  palmCrownshaft: THREE.MeshStandardMaterial;
   foliageDeep: THREE.MeshStandardMaterial;
   foliageMid: THREE.MeshStandardMaterial;
   foliageLight: THREE.MeshStandardMaterial;
+  foliageBurgundy: THREE.MeshStandardMaterial;
   palmFrond: THREE.MeshStandardMaterial;
+  fernFrond: THREE.MeshStandardMaterial;
   canopyFoliage: THREE.MeshStandardMaterial;
+  waterfallFoamLayer: THREE.MeshStandardMaterial;
   dispose: () => void;
 }
 
@@ -272,38 +278,100 @@ function createPalmFrondTexture(): THREE.CanvasTexture | null {
 
   ctx.clearRect(0, 0, size, size);
 
-  // Central rachis stem
-  ctx.strokeStyle = '#5c723d';
-  ctx.lineWidth = 8;
+  // Central rachis stem tapering toward tip
+  const grad = ctx.createLinearGradient(0, 0, 0, size);
+  grad.addColorStop(0, '#6e8344');
+  grad.addColorStop(1, '#8ca354');
+  ctx.strokeStyle = grad;
+  ctx.lineWidth = 7;
   ctx.beginPath();
   ctx.moveTo(size * 0.5, 0);
-  ctx.lineTo(size * 0.5, size * 0.96);
+  ctx.lineTo(size * 0.5, size * 0.97);
   ctx.stroke();
 
-  // Overlapping lush pinnate leaflets along both sides
-  const pairs = 28;
+  // 44 pairs of slender, gracefully tapering pinnate leaflets
+  const pairs = 44;
   for (let i = 0; i < pairs; i += 1) {
     const t = i / pairs;
-    const y = 14 + t * (size - 34);
-    const span = Math.sin(Math.pow(t, 0.55) * Math.PI) * (size * 0.46);
-    const green = Math.round(92 + (i % 3) * 14);
-    const red = Math.round(68 + (i % 2) * 10);
-    ctx.fillStyle = `rgb(${red}, ${green}, 48)`;
+    const y = 8 + t * (size - 24);
+    const span = Math.sin(Math.pow(t, 0.52) * Math.PI) * (size * 0.47);
+    const r = Math.round(74 + t * 22 + (i % 3) * 7);
+    const g = Math.round(112 + t * 26 + (i % 4) * 9);
+    const b = Math.round(48 + (i % 2) * 8);
+
+    for (const side of [-1, 1] as const) {
+      const tipX = size * 0.5 + side * span;
+      const tipY = y + 16 + t * 18 + (i % 2) * 3;
+      const lGrad = ctx.createLinearGradient(size * 0.5, y, tipX, tipY);
+      lGrad.addColorStop(0, `rgb(${r - 12}, ${g - 14}, ${b})`);
+      lGrad.addColorStop(0.65, `rgb(${r}, ${g}, ${b})`);
+      lGrad.addColorStop(1, `rgb(${Math.min(255, r + 24)}, ${Math.min(255, g + 26)}, ${b + 8})`);
+      ctx.fillStyle = lGrad;
+
+      ctx.beginPath();
+      ctx.moveTo(size * 0.5, y);
+      ctx.quadraticCurveTo(
+        size * 0.5 + side * span * 0.52,
+        y - 5,
+        tipX,
+        tipY
+      );
+      ctx.quadraticCurveTo(
+        size * 0.5 + side * span * 0.48,
+        y + 7,
+        size * 0.5,
+        y + 8
+      );
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createFernFrondTexture(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  ctx.clearRect(0, 0, size, size);
+  ctx.strokeStyle = '#6c9244';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(size * 0.5, 4);
+  ctx.lineTo(size * 0.5, size - 8);
+  ctx.stroke();
+
+  const pairs = 22;
+  for (let i = 0; i < pairs; i += 1) {
+    const t = i / pairs;
+    const y = 10 + t * (size - 22);
+    const span = Math.sin(Math.pow(t, 0.45) * Math.PI) * (size * 0.42);
+    const g = Math.round(118 + t * 28 + (i % 3) * 8);
+    const r = Math.round(78 + t * 20);
+    ctx.fillStyle = `rgb(${r}, ${g}, 50)`;
 
     for (const side of [-1, 1] as const) {
       ctx.beginPath();
       ctx.moveTo(size * 0.5, y);
       ctx.quadraticCurveTo(
-        size * 0.5 + side * span * 0.55,
-        y - 10,
+        size * 0.5 + side * span * 0.6,
+        y - 4,
         size * 0.5 + side * span,
-        y + 18 + t * 14
+        y + 6
       );
       ctx.quadraticCurveTo(
-        size * 0.5 + side * span * 0.5,
-        y + 14,
+        size * 0.5 + side * span * 0.55,
+        y + 8,
         size * 0.5,
-        y + 13
+        y + 7
       );
       ctx.closePath();
       ctx.fill();
@@ -326,20 +394,20 @@ function createLeafClusterTexture(): THREE.CanvasTexture | null {
 
   ctx.clearRect(0, 0, size, size);
 
-  // Draw 64 overlapping organic pointed leaves to form a soft botanical crown card
-  for (let i = 0; i < 64; i += 1) {
+  // 96 overlapping organic pointed leaves with sunlit highlights for airy botanical crowns
+  for (let i = 0; i < 96; i += 1) {
     const ang = pseudoRandom(i * 11 + 3) * Math.PI * 2;
-    const dist = Math.sqrt(pseudoRandom(i * 17 + 7)) * (size * 0.36);
+    const dist = Math.sqrt(pseudoRandom(i * 17 + 7)) * (size * 0.39);
     const cx = size * 0.5 + Math.cos(ang) * dist;
     const cy = size * 0.5 + Math.sin(ang) * dist;
     const rot = pseudoRandom(i * 23 + 5) * Math.PI * 2;
-    const lw = 14 + pseudoRandom(i * 29) * 14;
-    const lh = 26 + pseudoRandom(i * 31) * 20;
+    const lw = 11 + pseudoRandom(i * 29) * 12;
+    const lh = 22 + pseudoRandom(i * 31) * 18;
 
-    const shade = 0.72 + pseudoRandom(i * 37) * 0.45;
-    const r = Math.min(255, Math.round(74 * shade));
-    const g = Math.min(255, Math.round(108 * shade));
-    const b = Math.min(255, Math.round(58 * shade));
+    const shade = 0.78 + pseudoRandom(i * 37) * 0.52;
+    const r = Math.min(255, Math.round(84 * shade));
+    const g = Math.min(255, Math.round(124 * shade));
+    const b = Math.min(255, Math.round(62 * shade));
 
     ctx.save();
     ctx.translate(cx, cy);
@@ -364,7 +432,7 @@ function createWaterfallTextures(): {
   alphaMap: THREE.CanvasTexture | null;
 } {
   if (typeof document === 'undefined') return { map: null, alphaMap: null };
-  const size = 256;
+  const size = 512;
   const cCanvas = document.createElement('canvas');
   cCanvas.width = size;
   cCanvas.height = size;
@@ -381,16 +449,19 @@ function createWaterfallTextures(): {
     const v = y / size;
     for (let x = 0; x < size; x += 1) {
       const u = x / size;
-      const edgeFade = Math.sin(u * Math.PI);
-      const streaks = periodicFbm2D(u * 4.5, v * 0.5, 6, 107);
-      const foam = Math.max(0, Math.min(1, streaks * 1.15));
+      const edgeFade = Math.pow(Math.sin(u * Math.PI), 0.7);
+      // Multi-frequency vertical water filaments + aerated foam streaks
+      const coarse = periodicFbm2D(u * 6.0, v * 0.6, 8, 107);
+      const fine = periodicFbm2D(u * 16.0, v * 1.5, 8, 211);
+      const ribbon = 0.5 + 0.5 * Math.sin(u * Math.PI * 14 + coarse * 3.5);
+      const foam = Math.max(0, Math.min(1, coarse * 0.65 + fine * 0.45 + ribbon * 0.25));
       const idx = (y * size + x) * 4;
-      cImg.data[idx] = 205 + foam * 50;
-      cImg.data[idx + 1] = 225 + foam * 30;
-      cImg.data[idx + 2] = 228 + foam * 27;
+      cImg.data[idx] = Math.min(255, 190 + foam * 65);
+      cImg.data[idx + 1] = Math.min(255, 222 + foam * 33);
+      cImg.data[idx + 2] = Math.min(255, 228 + foam * 27);
       cImg.data[idx + 3] = 255;
 
-      const alpha = Math.max(0, Math.min(255, edgeFade * (95 + foam * 145)));
+      const alpha = Math.max(0, Math.min(255, edgeFade * (70 + foam * 185)));
       aImg.data[idx] = aImg.data[idx + 1] = aImg.data[idx + 2] = alpha;
       aImg.data[idx + 3] = 255;
     }
@@ -407,6 +478,45 @@ function createWaterfallTextures(): {
   alphaMap.wrapS = THREE.ClampToEdgeWrapping;
   alphaMap.wrapT = THREE.RepeatWrapping;
   return { map, alphaMap };
+}
+
+function createWaterNormalTexture(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  const img = ctx.createImageData(size, size);
+  const eps = 1 / size;
+  for (let y = 0; y < size; y += 1) {
+    const v = y / size;
+    for (let x = 0; x < size; x += 1) {
+      const u = x / size;
+      const hL = periodicFbm2D((u - eps + 1) % 1, v, 8, 53);
+      const hR = periodicFbm2D((u + eps) % 1, v, 8, 53);
+      const hD = periodicFbm2D(u, (v - eps + 1) % 1, 8, 53);
+      const hU = periodicFbm2D(u, (v + eps) % 1, 8, 53);
+      const dx = (hL - hR) * 3.2;
+      const dy = (hD - hU) * 3.2;
+      const dz = 1.0;
+      const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      const idx = (y * size + x) * 4;
+      img.data[idx] = Math.round(((dx / len) * 0.5 + 0.5) * 255);
+      img.data[idx + 1] = Math.round(((dy / len) * 0.5 + 0.5) * 255);
+      img.data[idx + 2] = Math.round(((dz / len) * 0.5 + 0.5) * 255);
+      img.data[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3.5, 3.5);
+  return tex;
 }
 
 function createSandstoneTextures(
@@ -761,13 +871,15 @@ export function createPavilionMaterials(): PavilionMaterialSet {
   const barkTex = createBarkTextures();
   const foliageTex = createFoliageTextures();
   const palmFrondTex = createPalmFrondTexture();
+  const fernFrondTex = createFernFrondTexture();
   const leafClusterTex = createLeafClusterTexture();
   const waterfallTex = createWaterfallTextures();
+  const waterNormalTex = createWaterNormalTexture();
   const rockTex = createOrganicTerrainTextures(
-    [98, 96, 80],
-    [60, 68, 48],
-    [132, 125, 108],
-    3,
+    [108, 102, 86],
+    [56, 62, 44],
+    [148, 138, 118],
+    4,
     63
   );
 
@@ -872,37 +984,62 @@ export function createPavilionMaterials(): PavilionMaterialSet {
   });
 
   const waterSurface = new THREE.MeshPhysicalMaterial({
-    color: PAVILION_PALETTE.waterTint,
-    roughness: 0.06,
-    metalness: 0.12,
-    transmission: 0.22,
-    reflectivity: 0.95,
+    color: '#194d42',
+    normalMap: waterNormalTex,
+    normalScale: new THREE.Vector2(0.22, 0.22),
+    roughness: 0.08,
+    metalness: 0.14,
+    transmission: 0.18,
+    reflectivity: 0.96,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.04,
+    clearcoatRoughness: 0.05,
     transparent: true,
-    opacity: 0.9,
+    opacity: 0.92,
   });
 
   const waterfallSheet = new THREE.MeshStandardMaterial({
     color: PAVILION_PALETTE.waterfallFoam,
     map: waterfallTex.map,
     alphaMap: waterfallTex.alphaMap,
-    emissive: new THREE.Color('#cbe2df'),
-    emissiveIntensity: 0.24,
+    emissive: new THREE.Color('#d2eae7'),
+    emissiveIntensity: 0.28,
     roughness: 0.14,
     transparent: true,
-    opacity: 0.92,
+    opacity: 0.94,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+
+  const waterfallFoamLayer = new THREE.MeshStandardMaterial({
+    color: '#ffffff',
+    map: waterfallTex.map,
+    alphaMap: waterfallTex.alphaMap,
+    emissive: new THREE.Color('#e4f5f3'),
+    emissiveIntensity: 0.32,
+    roughness: 0.2,
+    transparent: true,
+    opacity: 0.62,
     depthWrite: false,
     side: THREE.DoubleSide,
   });
 
   const mossRock = new THREE.MeshStandardMaterial({
-    color: '#9c9b88',
+    color: '#ffffff',
     map: rockTex.map,
     bumpMap: rockTex.bumpMap,
+    bumpScale: 0.12,
+    roughness: 0.88,
+    metalness: 0.03,
+    vertexColors: true,
+  });
+
+  const mossCap = new THREE.MeshStandardMaterial({
+    color: '#527a34',
+    map: foliageTex.map,
+    bumpMap: rockTex.bumpMap,
     bumpScale: 0.08,
-    roughness: 0.9,
-    metalness: 0.02,
+    roughness: 0.95,
+    metalness: 0.01,
   });
 
   const pebble = new THREE.MeshStandardMaterial({
@@ -913,16 +1050,25 @@ export function createPavilionMaterials(): PavilionMaterialSet {
     metalness: 0.04,
   });
 
+  const riverPebble = new THREE.MeshStandardMaterial({
+    color: '#dfd6c5',
+    roughness: 0.46,
+    metalness: 0.04,
+  });
+
   const lotusPink = new THREE.MeshStandardMaterial({
-    color: PAVILION_PALETTE.lotusPink,
-    roughness: 0.5,
+    color: '#f29ab4',
+    emissive: new THREE.Color('#5a1e2e'),
+    emissiveIntensity: 0.12,
+    roughness: 0.46,
     metalness: 0.02,
     side: THREE.DoubleSide,
   });
 
   const lilyPad = new THREE.MeshStandardMaterial({
-    color: PAVILION_PALETTE.lilyPad,
-    roughness: 0.62,
+    color: '#4e8f48',
+    map: foliageTex.map,
+    roughness: 0.56,
     metalness: 0.02,
     side: THREE.DoubleSide,
   });
@@ -931,58 +1077,85 @@ export function createPavilionMaterials(): PavilionMaterialSet {
     color: '#9e8b76',
     map: barkTex.map,
     bumpMap: barkTex.bumpMap,
-    bumpScale: 0.08,
-    roughness: 0.92,
+    bumpScale: 0.09,
+    roughness: 0.9,
     metalness: 0.01,
   });
 
+  const palmCrownshaft = new THREE.MeshStandardMaterial({
+    color: '#58753e',
+    map: barkTex.map,
+    roughness: 0.68,
+    metalness: 0.02,
+  });
+
   const foliageDeep = new THREE.MeshStandardMaterial({
-    color: '#324d33',
+    color: '#3f643c',
     map: foliageTex.map,
     bumpMap: foliageTex.bumpMap,
     bumpScale: 0.03,
     roughnessMap: foliageTex.roughnessMap,
-    roughness: 0.64,
+    roughness: 0.6,
     metalness: 0.02,
     side: THREE.DoubleSide,
   });
 
   const foliageMid = new THREE.MeshStandardMaterial({
-    color: '#46653d',
+    color: '#568045',
     map: foliageTex.map,
     bumpMap: foliageTex.bumpMap,
     bumpScale: 0.03,
-    roughnessMap: foliageTex.roughnessMap,
-    roughness: 0.58,
-    metalness: 0.02,
-    side: THREE.DoubleSide,
-  });
-
-  const foliageLight = new THREE.MeshStandardMaterial({
-    color: '#627c4a',
-    map: foliageTex.map,
-    bumpMap: foliageTex.bumpMap,
-    bumpScale: 0.025,
     roughnessMap: foliageTex.roughnessMap,
     roughness: 0.54,
     metalness: 0.02,
     side: THREE.DoubleSide,
   });
 
-  const palmFrond = new THREE.MeshStandardMaterial({
-    color: '#9eb87d',
-    map: palmFrondTex,
-    alphaTest: 0.35,
-    roughness: 0.56,
+  const foliageLight = new THREE.MeshStandardMaterial({
+    color: '#739c52',
+    map: foliageTex.map,
+    bumpMap: foliageTex.bumpMap,
+    bumpScale: 0.025,
+    roughnessMap: foliageTex.roughnessMap,
+    roughness: 0.5,
     metalness: 0.02,
     side: THREE.DoubleSide,
   });
 
+  const foliageBurgundy = new THREE.MeshStandardMaterial({
+    color: '#8f283c',
+    map: foliageTex.map,
+    bumpMap: foliageTex.bumpMap,
+    bumpScale: 0.03,
+    roughnessMap: foliageTex.roughnessMap,
+    roughness: 0.52,
+    metalness: 0.03,
+    side: THREE.DoubleSide,
+  });
+
+  const palmFrond = new THREE.MeshStandardMaterial({
+    color: '#b4cc8a',
+    map: palmFrondTex,
+    alphaTest: 0.28,
+    roughness: 0.52,
+    metalness: 0.02,
+    side: THREE.DoubleSide,
+  });
+
+  const fernFrond = new THREE.MeshStandardMaterial({
+    color: '#9ec46a',
+    map: fernFrondTex,
+    alphaTest: 0.3,
+    roughness: 0.56,
+    metalness: 0.01,
+    side: THREE.DoubleSide,
+  });
+
   const canopyFoliage = new THREE.MeshStandardMaterial({
-    color: '#a8bd8c',
+    color: '#bcd19c',
     map: leafClusterTex,
-    alphaTest: 0.4,
-    roughness: 0.68,
+    alphaTest: 0.34,
+    roughness: 0.62,
     metalness: 0.01,
     side: THREE.DoubleSide,
   });
@@ -1002,15 +1175,21 @@ export function createPavilionMaterials(): PavilionMaterialSet {
     rattan,
     waterSurface,
     waterfallSheet,
+    waterfallFoamLayer,
     mossRock,
+    mossCap,
     pebble,
+    riverPebble,
     lotusPink,
     lilyPad,
     barkBrown,
+    palmCrownshaft,
     foliageDeep,
     foliageMid,
     foliageLight,
+    foliageBurgundy,
     palmFrond,
+    fernFrond,
     canopyFoliage,
     dispose: () => {
       plaster.map?.dispose();
@@ -1032,9 +1211,11 @@ export function createPavilionMaterials(): PavilionMaterialSet {
       foliageTex.bumpMap?.dispose();
       foliageTex.roughnessMap?.dispose();
       palmFrondTex?.dispose();
+      fernFrondTex?.dispose();
       leafClusterTex?.dispose();
       waterfallTex.map?.dispose();
       waterfallTex.alphaMap?.dispose();
+      waterNormalTex?.dispose();
       rockTex.map?.dispose();
       rockTex.bumpMap?.dispose();
       gardenGround.dispose();
@@ -1051,15 +1232,21 @@ export function createPavilionMaterials(): PavilionMaterialSet {
       rattan.dispose();
       waterSurface.dispose();
       waterfallSheet.dispose();
+      waterfallFoamLayer.dispose();
       mossRock.dispose();
+      mossCap.dispose();
       pebble.dispose();
+      riverPebble.dispose();
       lotusPink.dispose();
       lilyPad.dispose();
       barkBrown.dispose();
+      palmCrownshaft.dispose();
       foliageDeep.dispose();
       foliageMid.dispose();
       foliageLight.dispose();
+      foliageBurgundy.dispose();
       palmFrond.dispose();
+      fernFrond.dispose();
       canopyFoliage.dispose();
     },
   };
