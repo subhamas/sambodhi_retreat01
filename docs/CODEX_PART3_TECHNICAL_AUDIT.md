@@ -1,136 +1,119 @@
-# Codex Technical Audit — Part 3 Water, Vegetation, Rendering
+# Part 3 Technical Audit — Current Integration Baseline
 
-**Date:** 2026-12-19  
-**Mode:** Read-only source audit; no application code, dependencies, branches, tests, builds, or runtime settings changed.  
-**Audited source:** `main` worktree at commit `4227237` (`C:\Users\singh\Desktop\sambodhi_retreat01`). The committed source at this SHA is also the HEAD observed on `agy/3d-gallery`. The Codex worktree is still at `d034a95` and does not contain `src/components/gallery-3d/`.  
-**AGY worktree status:** Latest status check showed only `package.json` and `package-lock.json` modified. I did not inspect AGY's worktree source or edit either workspace.
+**Reviewed baseline:** codex/3d-gallery-next at d469095, based on the approved integration/3d-gallery baseline.
+**Scope:** Source verification and runtime measurement of the current Part 3 implementation. No approved visual components were modified.
+**Audit relationship:** This revision reconciles the earlier read-only audit against the post-merge source in b3a2e31. The earlier pond-normal and waterfall-periodicity findings are superseded by current code.
 
-## Summary
+## Executive summary
 
-- **Waterfall direction:** The current UV scroll is mathematically downward. This is verified from the standard `PlaneGeometry` UV orientation, the slight geometry rotations, and the offset update. The droplet trajectory also decreases in Y. No timed runtime capture was made, so visible smoothness and perceived direction remain unverified.
-- **Water shader:** There is no custom shader. The waterfall uses `MeshStandardMaterial` with scrolling color and alpha maps; the pond uses `MeshPhysicalMaterial`.
-- **Pond behavior:** Environment-lit specular response is present, but there is no live scene reflection or normal/distortion-driven pond ripple. The two visible ring meshes animate independently of the water surface.
-- **Vegetation:** Repeated canopy sprays and grass are instanced. Palm fronds, broad leaves, and horizon trunks are individual meshes; geometry is mostly low-segment ribbons/cards and reused displaced icosahedra.
-- **Main performance risk:** Synchronous procedural texture generation during React render, particularly the 768×768 Voronoi flagstone generator. Actual device impact is not benchmarked.
+- The current waterfall fields are periodic across u and v. This corrects the earlier finding of a vertical texture seam. The generated color and alpha fields use the same foam data and remain aligned.
+- Waterfall direction remains configured downward. The shared waterfall/foam texture objects are updated twice per frame through two materials, producing an effective shared offset speed of 2.20 UV units/s for both color and alpha maps. The two materials therefore do not scroll at separate 0.95 and 1.25 speeds.
+- The pond now has a generated, repeating normal map that scrolls in two directions. Ripple rings remain overlays; there is no live reflection of scene geometry or impact-driven surface deformation.
+- Desktop source counts indicate 453 separate foliage meshes, plus 322 canopy instances and 306 grass instances. Mobile counts indicate 315 separate foliage meshes, plus 154 canopy instances and 204 grass instances. These are source-level counts, not measured draw calls.
+- Browser instrumentation measured 17 canvas ImageData generation spans totaling 4.15 seconds on the first run; three reload runs ranged from 7.59 to 11.15 seconds. The large variance and headless software-rendered setup prevent treating these as a stable device benchmark. The captured spans exclude some texture setup/drawing work and GPU upload.
+- Typecheck, all 41 unit tests, and production build passed. No reliable steady-frame draw-call measurement or representative mobile-device measurement was obtained.
 
-No finding confirms an upward-flow bug in the current committed code. The highest priorities are validating the visual flow in a timed capture, making water surface behavior match its intended appearance, and profiling cold-load cost before choosing optimizations.
+## 1. Waterfall direction and animation
 
-## Findings
+**Current source:** src/components/gallery-3d/PavilionWaterFeature.tsx, src/components/gallery-3d/materials.ts
 
-### 1. Waterfall UV flow is downward by construction
+The waterfall uses vertical PlaneGeometry sheets whose standard UVs have v=1 at the top and v=0 at the bottom. The frame loop increments the shared map offsets by positive delta-scaled values; for the standard plane UV orientation, a fixed texture feature appears at decreasing mesh v, moving down the sheet. Droplet y also decreases during each particle life before respawn.
 
-**Severity: P2 — correctness direction confirmed; runtime appearance not observed**  
-**Files:**
+The map and alpha-map references in both waterfallSheet and waterfallFoamLayer point to the same two CanvasTexture objects returned by createWaterfallTextures. In useFrame, the first material adds 0.95 * delta to each shared y offset, then the foam material adds 1.25 * delta to those same offsets. Since the property is shared by object identity, the effective increment is (0.95 + 1.25) * delta, modulo one: **2.20 UV units per second** for both the color and alpha maps. Color and alpha remain synchronized. The foam layer does not have a separately scrolling texture at 1.25 units/s.
 
-- `src/components/gallery-3d/PavilionWaterFeature.tsx:30-43,105-131`
-- `src/components/gallery-3d/materials.ts:362-410,886-898`
+This identifies configured behavior, not a visual judgment. A fixed-view multi-cycle browser capture is still needed to confirm perceived direction, texture continuity, and whether the resulting shared speed looks right. This audit makes no animation-speed change recommendation without that visual review.
 
-`createWaterfallSheetGeometry` uses `THREE.PlaneGeometry(width, height, 10, 14)`, modifies only local Z, and then the three sheets use small X rotations (`0.08–0.1`) plus yaw. The plane remains predominantly vertical; the vertical coordinate is not flipped. Standard PlaneGeometry assigns `v=1` at the top and `v=0` at the bottom.
+## 2. Waterfall texture periodicity
 
-Each frame increments both the color map and alpha map `offset.y` by `delta * 0.9`, wrapping at 1. Texture lookup uses the transformed coordinate `v + offset`; a fixed texture feature consequently appears at a decreasing mesh `v` as the offset increases. Decreasing `v` moves from top to bottom on this geometry. The droplet update is also downward: `y = 1.95 - 0.35*life - 1.54*life²`; its derivative is negative for `life` from 0 through 1, then the particle respawns when `life` wraps.
+**Current source:** materials.ts, createWaterfallTextures and periodicFbm2D
 
-**Limits:** This proves the configured direction, not that the texture reads like water, looks smooth, or appears downward at the tested frame rate. No timed browser capture or GPU shader inspection was performed.
+The current expressions are:
 
-**Proposed follow-up:** Capture the same unobstructed viewpoint over multiple seconds and confirm that the flow reads downward at desktop and mobile frame rates. Preserve the current UV sign unless runtime evidence contradicts the geometry math. This touches AGY-owned visual files; coordinate with AGY before any edit.
+- coarse = periodicFbm2D(u * 6.0, v, 5, 107)
+- fine = periodicFbm2D(u * 16.0, v, 12, 211)
 
-### 2. Waterfall texture is a simple scrolling sheet, not a water shader
+For an fBm base period P, its three calls use lattice periods P, 2P, and 4P. periodicNoise2D multiplies each input coordinate by that lattice period and wraps integer lattice indices modulo it. A unit shift in an input coordinate therefore returns every octave to the same wrapped indices and fractional coordinates.
 
-**Severity: P2 — visual/robustness risk**  
-**Files:**
+| Field | Octave lattice periods | u=0→1 lattice shift | v=0→1 lattice shift |
+|---|---:|---:|---:|
+| Coarse, P=5 | 5, 10, 20 | 30, 60, 120 (6 periods each) | 5, 10, 20 (1 period each) |
+| Fine, P=12 | 12, 24, 48 | 192, 384, 768 (16 periods each) | 12, 24, 48 (1 period each) |
 
-- `src/components/gallery-3d/materials.ts:362-410,886-898`
-- `src/components/gallery-3d/PavilionWaterFeature.tsx:256-282`
+Both fBm fields match on horizontal and vertical boundaries. The ribbon sine also matches at u=0 and u=1: coarse repeats and its additional phase advances by 14π (seven complete cycles). The horizontal edge fade is zero at both boundaries.
 
-There is no `ShaderMaterial`, `onBeforeCompile`, flow-map shader, or vertex-displaced water shader in this implementation. The waterfall texture and alpha map are generated as 256×256 CanvasTextures; the shared `MeshStandardMaterial` is transparent at opacity `0.92`, uses `depthWrite: false`, `DoubleSide`, and a small emissive contribution. All three cascade meshes share this same material/UV offset.
+Color and alpha canvases are generated in the same pixel loop from the same foam value; the alpha data additionally multiplies by the horizontal edge fade. Their dimensions are identical and the frame loop increments both offsets equally. The textures use RepeatWrapping vertically, so the periodic field remains continuous as the offset wraps from near 1 to 0. Horizontal wrapping is clamped, with the alpha fade reaching zero on both sides.
 
-This gives a lightweight animation path. It also means each sheet repeats the same streak phase and speed, and transparent overlapping ribbons are sorted as objects rather than with a depth-writing water volume. Sorting/overlap artifacts are plausible but need runtime verification; no such artifact is asserted here.
+This is a source-level continuity proof. No numerical pixel-border test or timed visual capture was performed in this phase. **The earlier audit finding that the waterfall field was vertically non-periodic is outdated and corrected in current source.**
 
-**Proposed follow-up:** If a timed capture shows repetitive sheets or overlap artifacts, use per-sheet UV phase/speed or separate flow controls and inspect transparent ordering. Keep a low-cost fallback for mobile. Coordinate before changes to the material or water-feature component.
+## 3. Pond surface
 
-### 2a. Waterfall texture does not tile seamlessly in the scrolling direction
+**Current source:** materials.ts, PavilionWaterFeature.tsx, PavilionLighting.tsx
 
-**Severity: P2 — likely periodic discontinuity; visual impact unmeasured**  
-**File:** `src/components/gallery-3d/materials.ts:380-408`
+The pond material now uses a generated 256×256 normal map derived from periodic fBm height differences. The texture repeats, has 3.5× repeat, and its x/y offsets animate slowly in opposite directions. This corrects the earlier audit statement that the pond had no normal map.
 
-The waterfall color and alpha maps use `RepeatWrapping` vertically and are scrolled modulo one full UV repeat. But their streak field is generated with `periodicFbm2D(u * 4.5, v * 0.5, 6, 107)` (`385`). In the first fBm octave, increasing `v` from 0 to 1 advances the noise lattice by only 3 while the lattice period is 6. That octave therefore does not return to its starting value at the vertical boundary; it carries weight 0.55 of the fBm result. Higher octaves do wrap at that boundary, but do not remove the lower-octave mismatch. The repeated texture can consequently expose a brightness/alpha discontinuity as the offset crosses each repeat boundary (about every 1.11 seconds at `0.9 UV/sec`).
+The pond still uses environment lighting rather than a live reflection of pavilion geometry. The two expanding/fading rings and pulsing foam are visual overlays and do not perturb the water surface or couple to its normal map. The pond mesh bobs by ±0.004 while nearby shoreline/lily-pad geometry remains fixed. Browser inspection is needed to determine whether the normals, reflections, impact rings, and shoreline contact read well.
 
-**Proposed follow-up:** Make the generated field periodic over the full texture domain for every octave, then verify the scroll loop in a fixed-view capture. This is a shared material file; coordinate with AGY before changing it.
+## 4. Vegetation and draw-submission overhead
 
-### 3. Pond reflections and ripple rings do not alter the pond surface
+**Current source:** PavilionVegetation.tsx
 
-**Severity: P1 — material capability gap against intended reflection/ripple behavior**  
-**Files:**
+The following are source-derived instance/object counts, not measured renderer calls:
 
-- `src/components/gallery-3d/materials.ts:874-884`
-- `src/components/gallery-3d/PavilionLighting.tsx:9-51`
-- `src/components/gallery-3d/PavilionWaterFeature.tsx:105-109,223-231,287-318`
+| Foliage group | Desktop | Mobile | Submission form |
+|---|---:|---:|---|
+| Main palm fronds: 6 palms × (10+6+5 / 7+4+3) | 126 | 84 | Individual meshes |
+| Areca fronds: 4 clusters × 3 stems × (7 / 5) | 84 | 60 | Individual meshes |
+| Broad leaves: 9 clusters × (11 / 8) | 99 | 72 | Individual meshes |
+| Fern fronds: 9 clusters × (10 / 7) | 90 | 63 | Individual meshes |
+| Cordyline leaves: 6 clusters × (9 / 6) | 54 | 36 | Individual meshes |
+| **Individual foliage meshes subtotal** | **453** | **315** | One object draw per visible mesh in the simple case |
+| Canopy sprays/shrubs | 322 | 154 | One InstancedMesh batch |
+| Grass blades: 17 tufts × (18 / 12) | 306 | 204 | One InstancedMesh batch |
 
-The pond is a flat `CircleGeometry` surface using `MeshPhysicalMaterial` with roughness `0.06`, transmission `0.22`, reflectivity `0.95`, clearcoat `1`, and opacity `0.9`. It has no color map, normal map, bump map, or animated surface deformation. The `<Environment frames={1}>` in `PavilionLighting` captures procedural Lightformers/environment illumination; it is not a live reflection of the pavilion geometry.
+The table excludes tree trunks, palm trunks, Areca stems, boulders, lanterns, water, architecture, and other scene geometry. Not every object is necessarily visible in each view; frustum culling and transparent foliage overdraw also affect cost. Instancing reduces submission overhead for canopy and grass but does not remove fragment/alpha overdraw. No valid per-frame draw-call or GPU-time measurement was obtained, so the counts justify profiling rather than an unmeasured optimization.
 
-Two `RingGeometry` meshes animate scale and opacity at the waterfall impact point. A separate foam disk pulses. These are surface overlays; they do not perturb the pond's normals or make ripples travel across its specular reflections. The entire water mesh also bobs vertically by ±0.004 m while the lily pads and shoreline stay fixed (`PavilionWaterFeature.tsx:105-109`), which can create a small moving gap or penetration at its edge without producing wave motion.
+A headless Chrome probe observed 2,830 draw-method calls in one initial interval, then zero in subsequent intervals. A second probe reported zero frame and draw callbacks after reset despite a live, non-lost WebGL context. This is not a reliable steady-frame result and is intentionally excluded as a performance metric.
 
-**Proposed follow-up:** First confirm the water appearance in runtime capture. If visible ripples/reflections are required, add a low-cost animated normal/distortion method or evaluate a reflection solution behind a quality tier, with a mobile fallback. Replace whole-plane bobbing with subtle surface motion that keeps shoreline contact stable, or remove it if it causes edge separation. Changes belong to AGY-owned visual files and require coordination.
+**Recommendation:** Use a representative browser/device profile to record renderer.info.render.calls (or an equivalent validated counter), CPU frame time, and GPU time for front and overhead views on desktop and mobile. Only consider batching repeated foliage if measured CPU submission cost warrants it; if alpha overdraw/GPU time dominates, instancing alone will not solve it.
 
-### 4. Instancing is partial; high counts of foliage remain individual meshes
+## 5. Procedural texture generation
 
-**Severity: P2 — confirmed draw-submission opportunity; frame impact unmeasured**  
-**File:** `src/components/gallery-3d/PavilionVegetation.tsx`
+**Current source:** materials.ts; called by PavilionEnvironment.tsx from render-time useMemo
 
-At desktop settings, six palms create 10 outer plus 5 inner frond meshes each (`495-497,543-578`): 90 individual frond meshes. Nine broad-leaf clusters create 11 meshes each (`459-492,584-600`): 99 individual leaf meshes. Horizon trunks are 26 individual cylinder meshes (`266-282,617-628`). Repeated horizon canopy sprays and grass blades are instanced in two batches (`293-380,382-423,425-457,630-644`). Geometry and materials are reused, but each ordinary mesh still requires a draw submission. Exact draw calls and CPU cost were not measured.
+createPavilionMaterials() synchronously generates procedural canvas textures. The 768×768 flagstone path evaluates a 3×3 Voronoi neighborhood for each of 589,824 pixels, or about 5.31 million candidate-distance iterations, plus noise/color/bump/roughness work. Texture resolutions are not reduced by isMobile.
 
-The three crossed quads in `createCanopySprayGeometry` and ribbon-based palm leaves are compact, but represent foliage as cards rather than volumetric leaves (`16-48,112-143`). The tree trunks use 12 path segments and 8 radial segments (`146-173`); rock geometry uses only two displaced subdivision-3 icosahedra reused throughout (`176-198`). These are confirmed geometry characteristics; any resulting silhouette/realism judgment requires visual review.
+### Browser measurement
 
-**Proposed follow-up:** Profile draw calls and CPU frame time before changing layout. If submission-bound, instance or merge the repeated palm fronds, broad leaves, and optionally trunks by compatible geometry/material, while checking alpha-cutout sorting, bounds, and per-instance color. Preserve visual placement and let AGY approve any visible change.
+I ran the production preview at http://127.0.0.1:3099/gallery-3d-preview using installed Chrome headless, a 1440×900 viewport, DPR 1, and SwiftShader WebGL. An injected, read-only probe timed each CanvasRenderingContext2D.createImageData→putImageData span; no application file was changed.
 
-### 5. Synchronous material generation is the main startup performance risk
+| Run | 768×768 spans (3) | 512×512 spans (8) | 256×256 spans (6) | Total measured spans |
+|---|---:|---:|---:|---:|
+| First load | 1.964 s | 1.760 s | 0.429 s | **4.153 s** |
+| Reload 1 | 3.790 s | 3.092 s | 0.705 s | **7.587 s** |
+| Reload 2 | 5.215 s | 3.889 s | 0.865 s | **9.968 s** |
+| Reload 3 | 5.921 s | 4.316 s | 0.909 s | **11.147 s** |
 
-**Severity: P1 — credible main-thread stall; device impact unmeasured**  
-**Files:**
+These are observed timings for the instrumented Canvas image-data spans on this host. They include ImageData allocation, the intervening synchronous JavaScript pixel work, and putImageData; they exclude generator setup outside those spans, canvas generators that do not use ImageData, WebGL texture upload, and GPU rendering. The first run’s three 768px flagstone maps account for about 47% of the captured span time. The reload timings rise substantially, demonstrating unstable host/browser timing; the values must not be generalized to production devices or presented as a stable baseline.
 
-- `src/components/gallery-3d/materials.ts:70-145,147-194,196-261,264-360,362-410,412-519,521-666,674-728,730-776`
-- `src/components/gallery-3d/PavilionEnvironment.tsx:84`
+**Source-level memory estimate:** the 17 measured ImageData buffers represent 16.25 MiB of RGBA data (3×768², 8×512², 6×256² at four bytes/pixel). This is only the image-data payload estimate; canvas backing stores, retained texture sources, mipmaps, and GPU copies were not measured and can increase peak memory.
 
-`PavilionEnvironment` calls `createPavilionMaterials()` inside render-time `useMemo`. In the browser, the material factory synchronously creates several canvases and fills image buffers. The 768×768 flagstone routine performs a 3×3 neighborhood scan for every pixel (about 5.3 million candidate distance calculations) and evaluates two fBm fields per pixel, then creates color, bump, and roughness textures. Other 256–512px procedural texture generators also run synchronously. `isMobile` is not passed to the material factory, so mobile still runs the same texture-generation sizes.
+**Recommendation:** Repeat profiling on representative desktop and mobile devices with the browser Performance panel, separating JavaScript generation, canvas writes, and WebGL upload. If the main-thread generation cost is material, compare pre-baked deterministic textures against the current output; test a lower-resolution mobile tier only if measurements show memory or upload pressure. Do not lower quality based on source estimates alone.
 
-This source pattern can block the main thread during mount and temporarily hold canvas and `ImageData` buffers. Actual first-paint delay, peak memory, and mobile impact are not measured; no test, build, benchmark, or profiling run was made.
+## 6. Verification results
 
-**Proposed follow-up:** Measure cold mount and memory on a representative desktop and mobile device. If generation time is material, pre-bake procedural images, generate off the render path/worker, or select a smaller measured mobile texture tier. Do not reduce quality blindly. This file is shared with AGY's visual work; coordinate before editing.
+| Command | Result |
+|---|---|
+| npm ci --prefer-offline | Passed: 771 packages added, 772 audited; npm reported 4 moderate vulnerabilities and package deprecation notices. |
+| npm run typecheck | Passed, exit code 0 (tsc --noEmit). |
+| npm test | Passed: 9 test files, 41 tests (Vitest 5.1.2). |
+| npm run build | Passed: Next.js 15.5.29 compiled, lint/type validation passed, and all 64 static pages generated. |
 
-### 6. Foliage instancing does not remove alpha overdraw
+The sandboxed install/check attempts first encountered filesystem restrictions; the successful install and checks ran with the workspace access required by npm, TypeScript, Vitest, and Next.js.
 
-**Severity: P2 — GPU-bound candidate, not benchmarked**  
-**Files:**
+## 7. Scope and next steps
 
-- `src/components/gallery-3d/PavilionVegetation.tsx:293-380,382-457,543-640`
-- `src/components/gallery-3d/materials.ts:264-360,972-987`
-
-The desktop canopy batch comprises 26 foreground sprays, 26×10 horizon sprays, and 12×3 shrub cards (322 instances total). The grass batch has 10×15 (150 instances). Instancing reduces draw calls but not the fragment cost of overlapping cutout cards. The leaf and canopy materials use alpha-tested, double-sided CanvasTextures; the foreground and horizon cards overlap substantially by construction. There is also additional individual palm and broad-leaf geometry.
-
-This is a GPU/fill-rate risk, not a proven bottleneck. `PavilionEnvironment.tsx:139-149` allows DPR up to 2 on desktop / 1.5 on mobile and requests `high-performance`, while disabling real-time shadows and mobile antialiasing. No frame-time or GPU timing was captured.
-
-**Proposed follow-up:** Measure GPU frame time and overdraw on target devices. If GPU-bound, tune distance culling or instance density, alpha-tested card coverage, and DPR/quality tiers while checking the approved composition. Coordinate because foliage placement and material appearance are AGY-owned.
-
-### 7. Small avoidable allocation in camera animation
-
-**Severity: P3 — low-cost cleanup, impact unmeasured**  
-**File:** `src/components/gallery-3d/PavilionCamera.tsx:27-43`
-
-When yaw is nonzero, `desiredLook.current.clone()` allocates a new `Vector3` every frame. The code already has reusable refs for current and desired camera positions. This is a small continuous allocation; no GC or frame-time issue was measured.
-
-**Proposed follow-up:** If editing is approved, use a reusable scratch vector/ref or perform the yaw calculation without creating a temporary vector. This file is shared with the navigation work and must be coordinated with AGY first.
-
-### 8. Claimed seamless flagstone texture has non-periodic grain
-
-**Severity: P2 — possible tile seam, source-level defect**  
-**File:** `src/components/gallery-3d/materials.ts:582-616,659-665`
-
-The flagstone generator uses periodic fBm for weathering but derives per-pixel grain from `pseudoRandom(x * 19.3 + y * 47.7)`. The grain value at `x=0`/`x=767` and `y=0`/`y=767` is not constructed to match. These textures wrap in both dimensions (`659-665`), so the procedural grain can break the otherwise intended seamless texture at tile boundaries. This is a code-level periodicity issue; visible seam severity depends on scale and viewing conditions and was not measured.
-
-**Proposed follow-up:** If a seam is visible in the floor, use periodic grain coordinates/noise or blend opposing texture borders. This touches the shared material generator; coordinate with AGY before modifying it.
-
-## Verification and integration notes
-
-- `agy/3d-gallery` was observed at `4227237` with uncommitted changes to `package.json` and `package-lock.json`. No edits were made in that worktree.
-- The Codex branch is `codex/3d-gallery` at `d034a95`; it does not include the gallery directory. This report therefore reviews committed main source at `4227237`, not independent uncommitted Codex source.
-- No runtime browser recording, automated test, typecheck, build, device benchmark, or shader compilation trace was performed. The waterfall direction result is a source/UV derivation; pond/vegetation visual quality and performance impact need measured validation.
-- Proposed fixes in `PavilionWaterFeature.tsx`, `PavilionVegetation.tsx`, `materials.ts`, `PavilionEnvironment.tsx`, and `PavilionCamera.tsx` overlap AGY's visual component ownership. No changes should begin until the relevant file and change are coordinated with AGY and you approve implementation.
+- No application source was changed. Preserve the approved waterfall and rock formations, entrance, and ground/path visuals.
+- Ask AGY to perform the pending multi-cycle browser review of waterfall direction, repeat boundary, rock-channel contact, pond response, and all five camera presets at desktop/mobile sizes.
+- Verify the effective shared 2.20 UV/s offset visually before considering any animation adjustment; this audit did not alter speeds.
+- Record reliable draw-call/frame-time measurements and representative device texture-generation/memory measurements before considering foliage or texture optimizations.
+- Keep the Part 4 pavilion and later phases gated on the agreed visual review/approval.
