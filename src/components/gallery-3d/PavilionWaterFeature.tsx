@@ -260,28 +260,36 @@ export function PavilionWaterFeature({
     rotY: number;
     alt?: boolean;
   }> = [
-    { pos: [-2.2, 0.19, 1.25], scale: [0.64, 0.42, 0.54], rotY: 0.4 },
-    { pos: [-1.45, 0.16, 2.22], scale: [0.52, 0.34, 0.46], rotY: 1.1, alt: true },
-    { pos: [0.15, 0.16, 2.48], scale: [0.66, 0.38, 0.54], rotY: 2.2 },
-    { pos: [1.65, 0.2, 1.95], scale: [0.72, 0.46, 0.6], rotY: 0.8, alt: true },
-    { pos: [2.42, 0.28, 0.55], scale: [0.82, 0.56, 0.72], rotY: 1.7 },
-    { pos: [2.25, 0.44, -0.92], scale: [0.9, 0.74, 0.78], rotY: 2.5, alt: true },
-    { pos: [-2.0, 0.18, -0.5], scale: [0.62, 0.42, 0.52], rotY: 0.2, alt: true },
-    { pos: [-1.2, 0.28, -1.75], scale: [0.76, 0.56, 0.66], rotY: 1.9 },
+    { pos: [-2.2, 0.1, 1.25], scale: [0.64, 0.42, 0.54], rotY: 0.4 },
+    { pos: [-1.45, 0.08, 2.22], scale: [0.52, 0.34, 0.46], rotY: 1.1, alt: true },
+    { pos: [0.15, 0.09, 2.48], scale: [0.66, 0.38, 0.54], rotY: 2.2 },
+    { pos: [1.65, 0.11, 1.95], scale: [0.72, 0.46, 0.6], rotY: 0.8, alt: true },
+    { pos: [2.42, 0.13, 0.55], scale: [0.82, 0.56, 0.72], rotY: 1.7 },
+    { pos: [2.25, 0.17, -0.92], scale: [0.9, 0.74, 0.78], rotY: 2.5, alt: true },
+    { pos: [-2.0, 0.1, -0.5], scale: [0.62, 0.42, 0.52], rotY: 0.2, alt: true },
+    { pos: [-1.2, 0.13, -1.75], scale: [0.76, 0.56, 0.66], rotY: 1.9 },
   ];
 
+  // Two-flank rocky gorge + back spillway weir with an open central channel
+  // so the waterfall cascades cleanly over the back ledge without intersecting boulders.
   const rockeryMound: Array<{
     pos: [number, number, number];
     scale: [number, number, number];
     rotY: number;
     alt?: boolean;
   }> = [
-    { pos: [0.62, 0.52, -2.18], scale: [1.18, 0.9, 0.92], rotY: 0.5 },
-    { pos: [1.72, 0.68, -1.88], scale: [1.05, 1.02, 0.94], rotY: 1.4, alt: true },
-    { pos: [-0.08, 0.95, -2.3], scale: [0.94, 0.86, 0.86], rotY: 2.1, alt: true },
-    { pos: [1.12, 1.42, -2.15], scale: [1.22, 0.95, 0.98], rotY: 0.9 },
-    { pos: [0.48, 1.84, -2.24], scale: [0.92, 0.62, 0.84], rotY: 1.8, alt: true },
-    { pos: [1.92, 1.12, -1.42], scale: [0.86, 0.8, 0.78], rotY: 2.7 },
+    // Left flank (base -> mid -> upper framing)
+    { pos: [-0.85, 0.22, -1.85], scale: [0.92, 0.88, 0.85], rotY: 0.5 },
+    { pos: [-0.55, 0.72, -2.05], scale: [0.82, 0.82, 0.78], rotY: 2.1, alt: true },
+    { pos: [-0.35, 1.28, -2.22], scale: [0.74, 0.68, 0.72], rotY: 1.2 },
+    // Right flank (base -> mid -> upper framing)
+    { pos: [2.05, 0.24, -1.45], scale: [0.98, 0.96, 0.88], rotY: 1.4, alt: true },
+    { pos: [1.85, 0.82, -1.78], scale: [0.86, 0.86, 0.82], rotY: 2.7 },
+    { pos: [1.58, 1.38, -2.05], scale: [0.78, 0.72, 0.75], rotY: 0.9, alt: true },
+    // Back spillway weir & crest (seated behind the water sheets)
+    { pos: [0.65, 0.28, -2.55], scale: [1.45, 1.15, 0.62], rotY: 0.3, alt: true },
+    { pos: [0.58, 1.28, -2.44], scale: [1.22, 0.82, 0.56], rotY: 1.6 },
+    { pos: [0.55, 1.84, -2.54], scale: [0.95, 0.48, 0.5], rotY: 2.4, alt: true },
   ];
 
   const lilyPads: Array<{ pos: [number, number]; scale: number; hasLotus?: boolean }> = [
@@ -364,28 +372,28 @@ export function PavilionWaterFeature({
           />
         ))}
 
-        {/* Multi-Layer Cascading Water Sheets (angled toward front/right viewers) */}
+        {/* Multi-Layer Cascading Water Sheets flowing through the open central rock channel */}
         <mesh
-          position={[0.74, 1.58, -1.72]}
+          position={[0.62, 1.56, -1.76]}
           rotation={[0.1, -0.48, 0]}
           geometry={geometries.upperCascade}
           material={materials.waterfallSheet}
         />
         <mesh
-          position={[0.64, 0.68, -1.36]}
+          position={[0.56, 0.68, -1.38]}
           rotation={[0.08, -0.48, 0]}
           geometry={geometries.lowerCascade}
           material={materials.waterfallSheet}
         />
         <mesh
-          position={[0.66, 0.7, -1.32]}
+          position={[0.58, 0.7, -1.34]}
           rotation={[0.08, -0.48, 0]}
           geometry={geometries.lowerCascade}
           material={materials.waterfallFoamLayer}
         />
         <mesh
-          position={[1.34, 0.64, -1.22]}
-          rotation={[0.08, -0.56, 0]}
+          position={[1.18, 0.62, -1.28]}
+          rotation={[0.08, -0.52, 0]}
           geometry={geometries.sideCascade}
           material={materials.waterfallSheet}
         />
@@ -405,7 +413,7 @@ export function PavilionWaterFeature({
         <mesh
           ref={foamRef}
           rotation={[-Math.PI / 2, 0, 0]}
-          position={[0.56, 0.058, -0.96]}
+          position={[0.5, 0.058, -0.96]}
         >
           <circleGeometry args={[0.82, 24]} />
           <meshBasicMaterial
@@ -417,7 +425,7 @@ export function PavilionWaterFeature({
         <mesh
           ref={rippleARef}
           rotation={[-Math.PI / 2, 0, 0]}
-          position={[0.56, 0.055, -0.88]}
+          position={[0.5, 0.055, -0.88]}
         >
           <ringGeometry args={[0.72, 0.8, 28]} />
           <meshBasicMaterial
@@ -429,7 +437,7 @@ export function PavilionWaterFeature({
         <mesh
           ref={rippleBRef}
           rotation={[-Math.PI / 2, 0, 0]}
-          position={[0.56, 0.055, -0.88]}
+          position={[0.5, 0.055, -0.88]}
         >
           <ringGeometry args={[0.72, 0.8, 28]} />
           <meshBasicMaterial

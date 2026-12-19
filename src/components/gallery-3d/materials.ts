@@ -451,8 +451,8 @@ function createWaterfallTextures(): {
       const u = x / size;
       const edgeFade = Math.pow(Math.sin(u * Math.PI), 0.7);
       // Multi-frequency vertical water filaments + aerated foam streaks
-      const coarse = periodicFbm2D(u * 6.0, v * 0.6, 8, 107);
-      const fine = periodicFbm2D(u * 16.0, v * 1.5, 8, 211);
+      const coarse = periodicFbm2D(u * 6.0, v, 5, 107);
+      const fine = periodicFbm2D(u * 16.0, v, 12, 211);
       const ribbon = 0.5 + 0.5 * Math.sin(u * Math.PI * 14 + coarse * 3.5);
       const foam = Math.max(0, Math.min(1, coarse * 0.65 + fine * 0.45 + ribbon * 0.25));
       const idx = (y * size + x) * 4;

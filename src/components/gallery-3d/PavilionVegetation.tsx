@@ -604,11 +604,11 @@ export function PavilionVegetation({
     rotY: number;
     alt?: boolean;
   }> = [
-    { pos: [-4.55, 0.2, 16.0], scale: [0.68, 0.42, 0.56], rotY: 0.5 },
-    { pos: [4.65, 0.19, 15.95], scale: [0.65, 0.4, 0.52], rotY: 1.8, alt: true },
-    { pos: [-6.35, 0.17, 15.35], scale: [0.52, 0.35, 0.46], rotY: 2.4 },
-    { pos: [-6.3, 0.16, 3.1], scale: [0.46, 0.32, 0.42], rotY: 1.1, alt: true },
-    { pos: [6.3, 0.16, 3.1], scale: [0.46, 0.32, 0.42], rotY: 2.9 },
+    { pos: [-4.55, 0.1, 16.0], scale: [0.68, 0.42, 0.56], rotY: 0.5 },
+    { pos: [4.65, 0.095, 15.95], scale: [0.65, 0.4, 0.52], rotY: 1.8, alt: true },
+    { pos: [-6.35, 0.085, 15.35], scale: [0.52, 0.35, 0.46], rotY: 2.4 },
+    { pos: [-6.3, 0.075, 3.1], scale: [0.46, 0.32, 0.42], rotY: 1.1, alt: true },
+    { pos: [6.3, 0.075, 3.1], scale: [0.46, 0.32, 0.42], rotY: 2.9 },
   ];
 
   const terrainBerms: Array<{
