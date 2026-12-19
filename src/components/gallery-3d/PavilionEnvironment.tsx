@@ -11,6 +11,7 @@ import {
 } from './constants';
 import { createPavilionMaterials, type PavilionMaterialSet } from './materials';
 import { PavilionCamera, type CameraOrbitTarget } from './PavilionCamera';
+import { PavilionCenterpiece } from './PavilionCenterpiece';
 import { PavilionEntrance } from './PavilionEntrance';
 import { PavilionFallback } from './PavilionFallback';
 import { PavilionFloorAndWater } from './PavilionFloorAndWater';
@@ -55,6 +56,7 @@ const PavilionScene = React.memo(function PavilionScene({
       <PavilionLighting isMobile={isMobile} />
       <PavilionFloorAndWater materials={materials} isMobile={isMobile} />
       <PavilionEntrance materials={materials} isMobile={isMobile} />
+      <PavilionCenterpiece materials={materials} isMobile={isMobile} />
       <PavilionWaterFeature materials={materials} isMobile={isMobile} />
       <PavilionVegetation materials={materials} isMobile={isMobile} />
       <ContactShadows
@@ -161,7 +163,7 @@ export function PavilionEnvironment({ isMobile = false }: { isMobile?: boolean }
 
       <div className={styles.hudOverlay}>
         <div className={styles.hudTop}>
-          <p className={styles.hudEyebrow}>Phase 3A · Part 3: Natural Environment</p>
+          <p className={styles.hudEyebrow}>Phase 3A · Part 4: Central Garden Pavilion</p>
           <h1 className={styles.hudTitle}>Sambodhi Retreat 3D Pavilion</h1>
         </div>
 

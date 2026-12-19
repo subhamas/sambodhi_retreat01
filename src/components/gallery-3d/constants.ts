@@ -149,6 +149,12 @@ export const CAMERA_PRESETS: readonly CameraPreset[] = [
     position: [0, 20.5, 15.2],
     lookAt: [0, 0.5, 12.2],
   },
+  {
+    id: 'interior',
+    label: 'Central Pavilion',
+    position: [0, 2.15, 8.2],
+    lookAt: [0, 2.45, 0],
+  },
 ];
 
 export const CAMERA_START: CameraPreset = CAMERA_PRESETS[0]!;
