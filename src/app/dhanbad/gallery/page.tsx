@@ -1,10 +1,8 @@
-import { GalleryWithLightbox } from '@/components/shared/GalleryWithLightbox';
-import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
-import { Button } from '@/components/ui/Button';
-import { SectionHeading } from '@/components/ui/SectionHeading';
+import { EditorialGallery } from '@/components/gallery/EditorialGallery';
+import { EditorialPageShell } from '@/components/legacy-home/EditorialPageShell';
+import { BODHGAYA_PROPERTY } from '@/data/properties/bodhgaya';
 import { DHANBAD_PROPERTY } from '@/data/properties/dhanbad';
 import { buildMetadata } from '@/lib/seo';
-import styles from '../dhanbad.module.css';
 
 export const metadata = buildMetadata({
   title: 'Gallery — Sambodhi Retreat Dhanbad',
@@ -16,38 +14,23 @@ export const metadata = buildMetadata({
 
 export default function DhanbadGalleryPage() {
   return (
-    <main>
-      <section className={styles.section}>
-        <div className={styles.container}>
-          <Breadcrumbs
-            items={[
-              { name: 'Home', path: '/' },
-              { name: 'Dhanbad', path: '/dhanbad' },
-              { name: 'Gallery', path: '/dhanbad/gallery' },
-            ]}
-          />
-
-          <SectionHeading
-            eyebrow="Dhanbad Gallery"
-            title="Sambodhi Retreat Dhanbad"
-            lead="Photographs across the Dhanbad estate — cottages, Bit &amp; Bits Café, convention halls, and sunlit lawns. Select an image to open the viewer."
-            as="h1"
-          />
-
-          <div className={styles.galleryWrap}>
-            <GalleryWithLightbox
-              images={DHANBAD_PROPERTY.gallery}
-              propertySlug="dhanbad"
-            />
-          </div>
-
-          <div className={styles.actions}>
-            <Button href="/dhanbad" variant="secondary">
-              Back to Dhanbad
-            </Button>
-          </div>
-        </div>
-      </section>
-    </main>
+    <EditorialPageShell
+      breadcrumbLabel="gallery"
+      heroTitle={
+        <>
+          Sambodhi Retreat <em>Dhanbad</em>
+        </>
+      }
+      heroTagline="Tree cottages, Bit & Bits Café, international convention halls, and sunlit lawns in Gobindpur, Dhanbad."
+      heroImage="/images/dhanbad/destination.webp"
+      heroImageAlt="Photo gallery of Sambodhi Retreat Dhanbad"
+      bookingHref="/book?property=dhanbad"
+      homeHref="/dhanbad"
+    >
+      <EditorialGallery
+        initialProperties={[BODHGAYA_PROPERTY, DHANBAD_PROPERTY]}
+        scope="dhanbad"
+      />
+    </EditorialPageShell>
   );
 }

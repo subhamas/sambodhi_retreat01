@@ -78,11 +78,18 @@ export interface AdminNewsletterRecord {
 }
 
 export type ConsentChoice = 'all' | 'essential' | 'custom';
+export type ConsentLanguage = 'en' | 'hi';
 
 export interface VisitorConsentPayload {
   consentChoice: ConsentChoice;
   analyticsEnabled: boolean;
+  marketingEnabled?: boolean;
+  videosMapsEnabled?: boolean;
   personalizationEnabled: boolean;
+  language?: ConsentLanguage;
+  noticeVersion?: string;
+  noticeHash?: string;
+  maskedIp?: string;
   preferredProperty?: 'bodhgaya' | 'dhanbad' | null;
   deviceType?: 'mobile' | 'tablet' | 'desktop';
   viewportWidth?: number;
@@ -96,7 +103,13 @@ export interface VisitorConsentRecord {
   id: string;
   consentChoice: ConsentChoice;
   analyticsEnabled: boolean;
+  marketingEnabled: boolean;
+  videosMapsEnabled: boolean;
   personalizationEnabled: boolean;
+  language: ConsentLanguage;
+  noticeVersion: string;
+  noticeHash: string;
+  maskedIp: string;
   preferredProperty: string | null;
   deviceType: string | null;
   viewportWidth: number | null;
@@ -129,10 +142,17 @@ export interface CloudflareDbInfo {
     essentialOnly: number;
     custom: number;
     analyticsOptIn: number;
+    marketingOptIn: number;
+    videosMapsOptIn: number;
     personalizationOptIn: number;
     devices: Record<string, number>;
     preferredProperties: Record<string, number>;
   };
   recentConsents: VisitorConsentRecord[];
+  noticeHashes?: {
+    version: string;
+    en: string;
+    hi: string;
+  };
   error: string | null;
 }

@@ -5,6 +5,7 @@ import { BLOG_POST_INDEX } from '@/data/blog/posts';
 export default function sitemap(): MetadataRoute.Sitemap {
   const staticRoutes = [
     '',
+    '/gallery',
     '/book',
   '/bodhgaya',
     '/bodhgaya/accommodations',

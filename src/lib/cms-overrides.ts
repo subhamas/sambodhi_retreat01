@@ -9,10 +9,15 @@ import {
   resolveCookieConfig,
   type CookieConfig,
 } from '@/lib/cookie-config';
+import {
+  DEFAULT_GALLERY_CATEGORIES,
+  normalizeGalleryCategoryId,
+} from '@/lib/gallery-categories';
 import type {
   EventVenue,
   Experience,
   Gallery3DSettings,
+  GalleryPlacement,
   GalleryZoneConfig,
   MediaAsset,
   Property,
@@ -61,6 +66,7 @@ export interface GalleryImageOverride {
   zone?: string;
   order?: number;
   published?: boolean;
+  placement?: GalleryPlacement;
   display3d?: Gallery3DSettings;
 }
 
@@ -77,12 +83,7 @@ export interface PropertyOverride {
   galleryZones?: GalleryZoneConfig[];
 }
 
-export const DEFAULT_GALLERY_ZONES: GalleryZoneConfig[] = [
-  { id: 'grounds', label: 'Grounds & Gardens', order: 0 },
-  { id: 'cottages', label: 'Cottages & Stays', order: 1 },
-  { id: 'dining', label: 'Dining & Lounge', order: 2 },
-  { id: 'events', label: 'Venues & Gatherings', order: 3 },
-];
+export const DEFAULT_GALLERY_ZONES: GalleryZoneConfig[] = DEFAULT_GALLERY_CATEGORIES;
 
 export function createStableGalleryId(
   slug: PropertySlug,
@@ -391,25 +392,35 @@ export function applyOverridesToContent(
         address: propOverride?.address ?? prop.contact.address,
       },
       gallery: (() => {
+        const propCategories = (propOverride?.galleryZones ?? DEFAULT_GALLERY_ZONES)
+          .slice()
+          .sort((a, b) => a.order - b.order);
         const rawGallery: Array<GalleryImageOverride | MediaAsset> =
           propOverride?.gallery ?? prop.gallery;
-        const normalized: MediaAsset[] = rawGallery.map((g, idx) => ({
-          id: g.id || createStableGalleryId(prop.slug, g.src, idx),
-          src: g.src,
-          title: g.title || g.alt,
-          description: g.description,
-          alt: g.alt,
-          category: g.category || 'grounds',
-          zone: g.zone || g.category || 'grounds',
-          order: typeof g.order === 'number' ? g.order : idx,
-          published: g.published !== false,
-          display3d: g.display3d,
-          property: prop.slug,
-          verificationStatus:
-            'verificationStatus' in g && g.verificationStatus
-              ? g.verificationStatus
-              : ('verified' as const),
-        }));
+        const normalized: MediaAsset[] = rawGallery.map((g, idx) => {
+          const normalizedCat = normalizeGalleryCategoryId(
+            g.category || g.zone,
+            propCategories
+          );
+          return {
+            id: g.id || createStableGalleryId(prop.slug, g.src, idx),
+            src: g.src,
+            title: g.title || g.alt,
+            description: g.description,
+            alt: g.alt,
+            category: normalizedCat,
+            zone: normalizedCat,
+            order: typeof g.order === 'number' ? g.order : idx,
+            published: g.published !== false,
+            placement: 'placement' in g ? g.placement : undefined,
+            display3d: g.display3d,
+            property: prop.slug,
+            verificationStatus:
+              'verificationStatus' in g && g.verificationStatus
+                ? g.verificationStatus
+                : ('verified' as const),
+          };
+        });
         normalized.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
         return includeUnpublished
           ? normalized

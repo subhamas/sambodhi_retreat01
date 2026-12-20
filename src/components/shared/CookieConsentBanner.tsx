@@ -2,18 +2,29 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Cookie, SlidersHorizontal } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import type { ConsentChoice, VisitorConsentPayload } from '@/lib/booking-types';
-import { DEFAULT_COOKIE_CONFIG, type CookieConfig } from '@/lib/cookie-config';
+import type {
+  ConsentChoice,
+  ConsentLanguage,
+  VisitorConsentPayload,
+} from '@/lib/booking-types';
+import {
+  CONSENT_NOTICES,
+  DEFAULT_COOKIE_CONFIG,
+  type CookieConfig,
+} from '@/lib/cookie-config';
 import styles from './CookieConsentBanner.module.css';
 
-const STORAGE_KEY = 'sambodhi_cookie_consent_v1';
+const STORAGE_KEY = 'sambodhi_cookie_consent_v2';
 
 interface StoredConsent {
   choice: ConsentChoice;
   analyticsEnabled: boolean;
+  marketingEnabled: boolean;
+  videosMapsEnabled: boolean;
   personalizationEnabled: boolean;
+  language: ConsentLanguage;
   preferredProperty: 'bodhgaya' | 'dhanbad' | null;
   configVersion?: number;
   updatedAt: string;
@@ -54,40 +65,44 @@ function applySiteOptimizations(consent: StoredConsent, config: CookieConfig) {
     typeof window !== 'undefined' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  if (consent.personalizationEnabled && consent.preferredProperty) {
+  if (consent.videosMapsEnabled && consent.preferredProperty) {
     root.setAttribute('data-preferred-property', consent.preferredProperty);
   } else {
     root.removeAttribute('data-preferred-property');
   }
 
-  if (consent.personalizationEnabled && lowBandwidth) {
+  if (lowBandwidth) {
     root.setAttribute('data-optimize-bandwidth', 'true');
   } else {
     root.removeAttribute('data-optimize-bandwidth');
   }
 
-  if (prefersReducedMotion || (consent.personalizationEnabled && lowBandwidth)) {
+  if (prefersReducedMotion || lowBandwidth) {
     root.setAttribute('data-reduced-motion', 'true');
   } else {
     root.removeAttribute('data-reduced-motion');
   }
 
-  // Persist lightweight preference cookie for SSR/edge awareness using admin-configured Max-Age
   const maxAgeSeconds = Math.max(1, config.cookieMaxAgeDays) * 86400;
   document.cookie = `sambodhi_prefs=${encodeURIComponent(
     JSON.stringify({
       c: consent.choice,
       p: consent.preferredProperty,
       a: consent.analyticsEnabled ? 1 : 0,
+      m: consent.marketingEnabled ? 1 : 0,
+      vm: consent.videosMapsEnabled ? 1 : 0,
+      l: consent.language,
       v: config.version,
     })
   )}; Path=/; Max-Age=${maxAgeSeconds}; SameSite=Lax`;
 }
 
-function buildDeviceTelemetryPayload(
+function buildTelemetryPayload(
   choice: ConsentChoice,
   analytics: boolean,
-  personalization: boolean,
+  marketing: boolean,
+  videosMaps: boolean,
+  language: ConsentLanguage,
   resolvedProperty: 'bodhgaya' | 'dhanbad' | null,
   collectDeviceInfo: boolean,
   pathname: string | null
@@ -98,8 +113,11 @@ function buildDeviceTelemetryPayload(
   return {
     consentChoice: choice,
     analyticsEnabled: analytics,
-    personalizationEnabled: personalization,
-    preferredProperty: personalization ? resolvedProperty : null,
+    marketingEnabled: marketing,
+    videosMapsEnabled: videosMaps,
+    personalizationEnabled: videosMaps,
+    language,
+    preferredProperty: videosMaps ? resolvedProperty : null,
     deviceType: shareDevice ? getDeviceType(width) : undefined,
     viewportWidth: shareDevice ? width : undefined,
     connectionType: shareDevice ? nav.connection?.effectiveType : undefined,
@@ -111,20 +129,44 @@ function buildDeviceTelemetryPayload(
   };
 }
 
+function ToggleSwitch({
+  checked,
+  disabled,
+  label,
+  onChange,
+}: {
+  checked: boolean;
+  disabled?: boolean;
+  label: string;
+  onChange?: (next: boolean) => void;
+}) {
+  return (
+    <label
+      className={`${styles.switchWrap} ${disabled ? styles.switchWrapDisabled : ''}`}
+    >
+      <input
+        type="checkbox"
+        className={styles.switchInput}
+        checked={checked}
+        disabled={disabled}
+        aria-label={label}
+        onChange={(e) => onChange?.(e.target.checked)}
+      />
+      <span className={styles.switchTrack} aria-hidden="true">
+        <span className={styles.switchThumb} />
+      </span>
+    </label>
+  );
+}
+
 export function CookieConsentBanner() {
   const pathname = usePathname();
   const [config, setConfig] = useState<CookieConfig>(DEFAULT_COOKIE_CONFIG);
   const [isVisible, setIsVisible] = useState(false);
-  const [showCustomize, setShowCustomize] = useState(false);
-  const [analyticsEnabled, setAnalyticsEnabled] = useState(
-    DEFAULT_COOKIE_CONFIG.defaultAnalytics
-  );
-  const [personalizationEnabled, setPersonalizationEnabled] = useState(
-    DEFAULT_COOKIE_CONFIG.defaultPersonalization
-  );
-  const [preferredProperty, setPreferredProperty] = useState<
-    'bodhgaya' | 'dhanbad' | 'auto'
-  >('auto');
+  const [language, setLanguage] = useState<ConsentLanguage>('en');
+  const [videosMapsEnabled, setVideosMapsEnabled] = useState(false);
+  const [analyticsEnabled, setAnalyticsEnabled] = useState(false);
+  const [marketingEnabled, setMarketingEnabled] = useState(false);
 
   useEffect(() => {
     if (pathname?.startsWith('/admin')) return;
@@ -147,41 +189,12 @@ export function CookieConsentBanner() {
       if (!active) return;
 
       setConfig(liveConfig);
-      setAnalyticsEnabled(liveConfig.defaultAnalytics);
-      setPersonalizationEnabled(liveConfig.defaultPersonalization);
 
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw) as StoredConsent;
           applySiteOptimizations(parsed, liveConfig);
-
-          // Dynamically update stored cookie & sync device telemetry when admin bumps cookie config version
-          if (parsed.configVersion !== liveConfig.version) {
-            const updatedRecord: StoredConsent = {
-              ...parsed,
-              configVersion: liveConfig.version,
-              updatedAt: new Date().toISOString(),
-            };
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedRecord));
-
-            if (parsed.analyticsEnabled && liveConfig.collectDeviceInfo) {
-              const telemetryPayload = buildDeviceTelemetryPayload(
-                parsed.choice,
-                parsed.analyticsEnabled,
-                parsed.personalizationEnabled,
-                parsed.preferredProperty,
-                liveConfig.collectDeviceInfo,
-                pathname
-              );
-              void fetch('/api/telemetry/consent', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(telemetryPayload),
-                keepalive: true,
-              }).catch(() => {});
-            }
-          }
           return;
         }
       } catch {
@@ -203,20 +216,22 @@ export function CookieConsentBanner() {
     return null;
   }
 
+  const copy = CONSENT_NOTICES[language];
+
   const submitConsent = async (
     choice: ConsentChoice,
     analytics: boolean,
-    personalization: boolean
+    marketing: boolean,
+    videosMaps: boolean
   ) => {
-    const resolvedProperty =
-      preferredProperty === 'auto'
-        ? inferPropertyFromPath(pathname)
-        : preferredProperty;
-
+    const resolvedProperty = inferPropertyFromPath(pathname);
     const record: StoredConsent = {
       choice,
       analyticsEnabled: analytics,
-      personalizationEnabled: personalization,
+      marketingEnabled: marketing,
+      videosMapsEnabled: videosMaps,
+      personalizationEnabled: videosMaps,
+      language,
       preferredProperty: resolvedProperty,
       configVersion: config.version,
       updatedAt: new Date().toISOString(),
@@ -231,11 +246,12 @@ export function CookieConsentBanner() {
     applySiteOptimizations(record, config);
     setIsVisible(false);
 
-    // Send anonymized device/preference telemetry to Cloudflare D1
-    const payload = buildDeviceTelemetryPayload(
+    const payload = buildTelemetryPayload(
       choice,
       analytics,
-      personalization,
+      marketing,
+      videosMaps,
+      language,
       resolvedProperty,
       config.collectDeviceInfo,
       pathname
@@ -257,119 +273,134 @@ export function CookieConsentBanner() {
     <aside
       className={styles.wrapper}
       role="dialog"
-      aria-label="Cookie and site optimization preferences"
+      aria-label="Your Privacy & Cookie Choices"
     >
       <div className={styles.header}>
-        <div className={styles.titleRow}>
-          <Cookie size={18} />
-          <h2 className={styles.title}>{config.bannerTitle}</h2>
+        <h2 className={styles.title}>{copy.title}</h2>
+        <button
+          type="button"
+          className={styles.closeBtn}
+          aria-label="Close and reject optional cookies"
+          onClick={() => void submitConsent('essential', false, false, false)}
+        >
+          <X size={18} aria-hidden="true" />
+        </button>
+      </div>
+
+      <p className={styles.description}>{copy.intro}</p>
+
+      <div className={styles.langRow} role="group" aria-label="Language">
+        <button
+          type="button"
+          className={`${styles.langBtn} ${
+            language === 'en' ? styles.langBtnActive : ''
+          }`}
+          onClick={() => setLanguage('en')}
+        >
+          English
+        </button>
+        <button
+          type="button"
+          className={`${styles.langBtn} ${
+            language === 'hi' ? styles.langBtnActive : ''
+          }`}
+          onClick={() => setLanguage('hi')}
+        >
+          हिन्दी
+        </button>
+      </div>
+
+      <div className={styles.categoriesList}>
+        <div className={styles.categoryRow}>
+          <div>
+            <div className={styles.categoryHead}>
+              <span className={styles.categoryTitle}>{copy.necessaryTitle}</span>
+              <span className={styles.badgeRequired}>{copy.necessaryBadge}</span>
+            </div>
+            <p className={styles.categoryDesc}>{copy.necessaryDesc}</p>
+          </div>
+          <ToggleSwitch checked disabled label={copy.necessaryTitle} />
+        </div>
+
+        <div className={styles.categoryRow}>
+          <div>
+            <div className={styles.categoryHead}>
+              <span className={styles.categoryTitle}>{copy.videosMapsTitle}</span>
+              <span className={styles.badgeOptional}>{copy.videosMapsBadge}</span>
+            </div>
+            <p className={styles.categoryDesc}>{copy.videosMapsDesc}</p>
+          </div>
+          <ToggleSwitch
+            checked={videosMapsEnabled}
+            label={copy.videosMapsTitle}
+            onChange={setVideosMapsEnabled}
+          />
+        </div>
+
+        <div className={styles.categoryRow}>
+          <div>
+            <div className={styles.categoryHead}>
+              <span className={styles.categoryTitle}>{copy.analyticsTitle}</span>
+              <span className={styles.badgeOptional}>{copy.analyticsBadge}</span>
+            </div>
+            <p className={styles.categoryDesc}>{copy.analyticsDesc}</p>
+          </div>
+          <ToggleSwitch
+            checked={analyticsEnabled}
+            label={copy.analyticsTitle}
+            onChange={setAnalyticsEnabled}
+          />
+        </div>
+
+        <div className={styles.categoryRow}>
+          <div>
+            <div className={styles.categoryHead}>
+              <span className={styles.categoryTitle}>{copy.marketingTitle}</span>
+              <span className={styles.badgeOptional}>{copy.marketingBadge}</span>
+            </div>
+            <p className={styles.categoryDesc}>{copy.marketingDesc}</p>
+          </div>
+          <ToggleSwitch
+            checked={marketingEnabled}
+            label={copy.marketingTitle}
+            onChange={setMarketingEnabled}
+          />
         </div>
       </div>
 
-      <p className={styles.description}>
-        {config.bannerMessage}{' '}
-        <Link href={config.privacyPolicyUrl}>Privacy Policy</Link>
-      </p>
-
-      {showCustomize ? (
-        <div className={styles.customizePanel}>
-          <div className={styles.toggleRow}>
-            <div>
-              <div className={styles.toggleTitle}>Essential Cookies</div>
-              <div className={styles.toggleDesc}>
-                Required for booking requests and security.
-              </div>
-            </div>
-            <input type="checkbox" checked disabled aria-label="Essential cookies" />
-          </div>
-
-          <label className={styles.toggleRow}>
-            <div>
-              <div className={styles.toggleTitle}>Performance &amp; Device Telemetry</div>
-              <div className={styles.toggleDesc}>
-                Shares screen size and connection speed to optimize loading.
-              </div>
-            </div>
-            <input
-              type="checkbox"
-              checked={analyticsEnabled}
-              onChange={(e) => setAnalyticsEnabled(e.target.checked)}
-            />
-          </label>
-
-          <label className={styles.toggleRow}>
-            <div>
-              <div className={styles.toggleTitle}>Destination Personalization</div>
-              <div className={styles.toggleDesc}>
-                Remembers your preferred retreat (Bodhgaya or Dhanbad).
-              </div>
-            </div>
-            <input
-              type="checkbox"
-              checked={personalizationEnabled}
-              onChange={(e) => setPersonalizationEnabled(e.target.checked)}
-            />
-          </label>
-
-          <div className={styles.toggleRow}>
-            <div>
-              <div className={styles.toggleTitle}>Preferred Destination</div>
-            </div>
-            <select
-              className={styles.select}
-              value={preferredProperty}
-              onChange={(e) =>
-                setPreferredProperty(
-                  e.target.value as 'auto' | 'bodhgaya' | 'dhanbad'
-                )
-              }
-              aria-label="Preferred destination"
-            >
-              <option value="auto">Auto-detect</option>
-              <option value="bodhgaya">Bodhgaya</option>
-              <option value="dhanbad">Dhanbad</option>
-            </select>
-          </div>
-        </div>
-      ) : null}
+      <Link href={config.privacyPolicyUrl} className={styles.policyLink}>
+        {copy.policyLink}
+      </Link>
 
       <div className={styles.actions}>
         <button
           type="button"
-          className={styles.btnPrimary}
-          onClick={() => submitConsent('all', true, true)}
+          className={styles.btnSecondary}
+          onClick={() => void submitConsent('essential', false, false, false)}
         >
-          Accept All
+          {copy.rejectOptional}
         </button>
         <button
           type="button"
           className={styles.btnSecondary}
-          onClick={() => submitConsent('essential', false, false)}
+          onClick={() =>
+            void submitConsent(
+              'custom',
+              analyticsEnabled,
+              marketingEnabled,
+              videosMapsEnabled
+            )
+          }
         >
-          Essential Only
+          {copy.savePreferences}
         </button>
-        {showCustomize ? (
-          <button
-            type="button"
-            className={styles.btnSecondary}
-            onClick={() =>
-              submitConsent('custom', analyticsEnabled, personalizationEnabled)
-            }
-          >
-            Save
-          </button>
-        ) : (
-          <button
-            type="button"
-            className={styles.btnLink}
-            onClick={() => setShowCustomize(true)}
-          >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-              <SlidersHorizontal size={13} />
-              Customize
-            </span>
-          </button>
-        )}
+        <button
+          type="button"
+          className={styles.btnPrimary}
+          onClick={() => void submitConsent('all', true, true, true)}
+        >
+          {copy.acceptAll}
+        </button>
       </div>
     </aside>
   );

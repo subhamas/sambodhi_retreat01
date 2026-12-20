@@ -5,12 +5,17 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeft,
+  ArrowRight,
   ArrowUpRight,
   BedDouble,
   Bell,
   BookOpen,
+  Calendar,
   CalendarCheck,
+  Check,
   Cookie,
+  Copy,
   Database,
   Download,
   ExternalLink,
@@ -28,7 +33,7 @@ import {
   RefreshCw,
   Save,
   Search,
-  Settings,
+  ShieldCheck,
   Sparkles,
   Trash2,
   Users,
@@ -37,6 +42,10 @@ import {
 } from 'lucide-react';
 import type { LiveMenuItem } from '@/data/dining/live-menu';
 import type { AdminDashboardData } from '@/lib/admin-data';
+import {
+  getGalleryCategoryLabel,
+  getMediaCategoryId,
+} from '@/lib/gallery-categories';
 import type { AdminRole, PublicAdminUser } from '@/lib/admin-users';
 import type {
   BlogPostIndexItem,
@@ -56,7 +65,11 @@ import {
   type EnquiryStatus,
   type NewsletterSubscriberStatus,
 } from '@/lib/booking-types';
-import type { Property, VerificationStatus } from '@/types/content';
+import type {
+  GalleryPlacement,
+  Property,
+  VerificationStatus,
+} from '@/types/content';
 import { AdminContentModals, type ContentModalState } from './AdminContentModals';
 import { AdminUserModal, type UserModalState } from './AdminUserModal';
 import styles from './AdminDashboard.module.css';
@@ -70,8 +83,7 @@ type AdminTab =
   | 'venues'
   | 'dining'
   | 'blog'
-  | 'users'
-  | 'system';
+  | 'users';
 
 const TAB_META: Record<AdminTab, { title: string; subtitle: string }> = {
   overview: {
@@ -85,9 +97,9 @@ const TAB_META: Record<AdminTab, { title: string; subtitle: string }> = {
       'Manage guest reservations, venue enquiries, and check-in statuses from Cloudflare D1.',
   },
   database: {
-    title: 'Cloudflare D1 & Telemetry',
+    title: 'Consent Audit',
     subtitle:
-      'Live database schema, table row counts, and cookie consent optimization analytics.',
+      'Every saved cookie choice, with a masked IP and the SHA-256 of the notice shown.',
   },
   properties: {
     title: 'Properties & Rooms',
@@ -95,9 +107,9 @@ const TAB_META: Record<AdminTab, { title: string; subtitle: string }> = {
       'Room tariffs, capacities, amenities, and verified contact records for both estates.',
   },
   gallery: {
-    title: 'Property Gallery',
+    title: 'Photography Gallery CMS',
     subtitle:
-      'Add, update, and remove gallery photographs for Bodhgaya and Dhanbad.',
+      'Manage the 9-image Dome Arch and 3 Horizontal Marquee sections for Bodhgaya and Dhanbad.',
   },
   venues: {
     title: 'Event Venues & Experiences',
@@ -115,11 +127,6 @@ const TAB_META: Record<AdminTab, { title: string; subtitle: string }> = {
   users: {
     title: 'User Management',
     subtitle: 'Manage staff Admin IDs, roles, account status, and login passwords.',
-  },
-  system: {
-    title: 'System & Configuration',
-    subtitle:
-      'Cloudflare D1 storage mode, environment readiness, and public route directory.',
   },
 };
 
@@ -146,7 +153,6 @@ const ROLE_PROFILES: Record<
       'dining',
       'blog',
       'users',
-      'system',
     ],
     canEditContent: true,
     canManageBookings: true,
@@ -450,7 +456,21 @@ export function AdminDashboardClient({
     'all'
   );
   const [draggedGalleryKey, setDraggedGalleryKey] = useState<string | null>(null);
-  const [newZoneLabels, setNewZoneLabels] = useState<Record<string, string>>({});
+  const [gallerySectionFilter, setGallerySectionFilter] = useState<string>('all');
+  const [confirmDeleteGalleryKey, setConfirmDeleteGalleryKey] = useState<string | null>(
+    null
+  );
+
+  // Consent Audit filters
+  const [consentRange, setConsentRange] = useState<'today' | '7d' | '30d' | 'all'>('all');
+  const [consentFrom, setConsentFrom] = useState('');
+  const [consentTo, setConsentTo] = useState('');
+  const [consentActionFilter, setConsentActionFilter] = useState<
+    'all' | 'accept_all' | 'essential' | 'custom'
+  >('all');
+  const [consentLangFilter, setConsentLangFilter] = useState<'all' | 'en' | 'hi'>('all');
+  const [consentIdSearch, setConsentIdSearch] = useState('');
+  const [copiedText, setCopiedText] = useState<string | null>(null);
 
   // Dining menu filters
   const [menuSearch, setMenuSearch] = useState('');
@@ -904,7 +924,7 @@ export function AdminDashboardClient({
       items: [
         { id: 'overview', label: 'Overview', icon: LayoutDashboard },
         { id: 'bookings', label: 'Bookings', icon: CalendarCheck },
-        { id: 'database', label: 'Database & Telemetry', icon: Database },
+        { id: 'database', label: 'Consent Audit', icon: ShieldCheck },
       ],
     },
     {
@@ -918,10 +938,9 @@ export function AdminDashboardClient({
       ],
     },
     {
-      label: 'Infrastructure',
+      label: 'Administration',
       items: [
         { id: 'users', label: 'User Management', icon: Users },
-        { id: 'system', label: 'System & Config', icon: Settings },
       ],
     },
   ];
@@ -1096,14 +1115,24 @@ export function AdminDashboardClient({
               />
             </div>
             <span
-              className={`${styles.badge} ${
-                storageBadge.tone === 'success'
-                  ? styles.badgeSuccess
-                  : styles.badgeWarning
-              }`}
+              className={styles.badge}
+              style={{
+                background: '#ffffff',
+                border: '1px solid rgba(18, 36, 30, 0.14)',
+                color: '#12241e',
+                padding: '0.45rem 0.85rem',
+                fontSize: '0.82rem',
+                fontWeight: 600,
+              }}
             >
-              <span className={styles.statusDot} />
-              {storageBadge.label}
+              <Calendar size={14} aria-hidden="true" />
+              <span>
+                {new Intl.DateTimeFormat('en-GB', {
+                  day: '2-digit',
+                  month: 'short',
+                  year: 'numeric',
+                }).format(new Date())}
+              </span>
             </span>
             <div className={styles.notificationWrap}>
               <button
@@ -1253,9 +1282,9 @@ export function AdminDashboardClient({
               <button
                 type="button"
                 className={styles.btn}
-                onClick={() => setActiveTab('system')}
+                onClick={() => setActiveTab('database')}
               >
-                View Config
+                View Consent Audit
               </button>
             </div>
           ) : null}
@@ -2260,484 +2289,586 @@ export function AdminDashboardClient({
             </>
           ) : null}
 
-          {activeTab === 'database' ? (
-            <>
-              <section className={styles.card}>
-                <div className={styles.cardHeader}>
-                  <div>
-                    <h2 className={styles.cardTitle}>
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.5rem',
-                        }}
-                      >
-                        <Cookie size={18} />
-                        <span>Dynamic Cookie &amp; Device Telemetry Configuration</span>
-                      </span>
-                    </h2>
-                    <p className={styles.cardDesc}>
-                      Configure consent banner behavior, cookie expiry, and device telemetry
-                      collection. Saving bumps the config version so main-site cookies update
-                      dynamically.
-                    </p>
-                  </div>
+          {activeTab === 'database' ? (() => {
+            const totalEvents = dbInfo.consentSummary.total;
+            const analyticsPct =
+              totalEvents > 0
+                ? Math.round((dbInfo.consentSummary.analyticsOptIn / totalEvents) * 100)
+                : 0;
+            const marketingPct =
+              totalEvents > 0
+                ? Math.round((dbInfo.consentSummary.marketingOptIn / totalEvents) * 100)
+                : 0;
+            const videosMapsPct =
+              totalEvents > 0
+                ? Math.round((dbInfo.consentSummary.videosMapsOptIn / totalEvents) * 100)
+                : 0;
+
+            const nowMs = Date.now();
+            const filteredConsents = dbInfo.recentConsents.filter((c) => {
+              const createdMs = new Date(c.createdAt).getTime();
+              if (consentRange === 'today') {
+                const startOfToday = new Date();
+                startOfToday.setHours(0, 0, 0, 0);
+                if (createdMs < startOfToday.getTime()) return false;
+              } else if (consentRange === '7d') {
+                if (nowMs - createdMs > 7 * 86400_000) return false;
+              } else if (consentRange === '30d') {
+                if (nowMs - createdMs > 30 * 86400_000) return false;
+              }
+              if (consentFrom && createdMs < new Date(consentFrom).getTime()) {
+                return false;
+              }
+              if (consentTo && createdMs > new Date(consentTo).getTime() + 86400_000) {
+                return false;
+              }
+              if (consentActionFilter === 'accept_all' && c.consentChoice !== 'all') {
+                return false;
+              }
+              if (consentActionFilter === 'essential' && c.consentChoice !== 'essential') {
+                return false;
+              }
+              if (consentActionFilter === 'custom' && c.consentChoice !== 'custom') {
+                return false;
+              }
+              if (consentLangFilter !== 'all' && c.language !== consentLangFilter) {
+                return false;
+              }
+              if (
+                consentIdSearch.trim() &&
+                !c.id.toLowerCase().includes(consentIdSearch.trim().toLowerCase())
+              ) {
+                return false;
+              }
+              return true;
+            });
+
+            const copyToClipboard = (val: string) => {
+              if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                void navigator.clipboard.writeText(val);
+              }
+              setCopiedText(val);
+              window.setTimeout(() => setCopiedText(null), 1600);
+            };
+
+            const exportConsentCsv = () => {
+              const headers = [
+                'Timestamp',
+                'Anonymous ID',
+                'Action',
+                'Necessary',
+                'Analytics',
+                'Marketing',
+                'Videos & Maps',
+                'Language',
+                'Masked IP',
+                'Notice Version',
+                'Notice Hash (SHA-256)',
+              ];
+              const rows = filteredConsents.map((c) => [
+                c.createdAt,
+                c.id,
+                c.consentChoice,
+                'true',
+                String(c.analyticsEnabled),
+                String(c.marketingEnabled),
+                String(c.videosMapsEnabled),
+                c.language.toUpperCase(),
+                c.maskedIp,
+                c.noticeVersion,
+                c.noticeHash,
+              ]);
+              const csv = [headers, ...rows]
+                .map((r) =>
+                  r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')
+                )
+                .join('\n');
+              const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = `sambodhi-consent-audit-${new Date().toISOString().slice(0, 10)}.csv`;
+              link.click();
+              URL.revokeObjectURL(url);
+            };
+
+            const liveVersion = dbInfo.noticeHashes?.version ?? '2026-12-v1';
+            const enHash = dbInfo.noticeHashes?.en ?? '—';
+            const hiHash = dbInfo.noticeHashes?.hi ?? '—';
+
+            return (
+              <>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '0.75rem',
+                    marginBottom: '1rem',
+                  }}
+                >
+                  <p className={styles.cardDesc} style={{ margin: 0 }}>
+                    Every saved cookie choice, with the answer for each category at that
+                    moment. IPs are masked before storage and each row carries the SHA-256 of
+                    the exact notice shown. Rows cannot be edited.
+                  </p>
                   <div className={styles.filterGroup}>
-                    <span
-                      className={`${styles.badge} ${
-                        cookieConfig.bannerEnabled
-                          ? styles.badgeSuccess
-                          : styles.badgeNeutral
-                      }`}
+                    <button
+                      type="button"
+                      className={styles.btn}
+                      onClick={() => void handleRefreshBookings()}
+                      disabled={isRefreshing}
                     >
-                      v{cookieConfig.version} ·{' '}
-                      {cookieConfig.bannerEnabled ? 'Banner Active' : 'Banner Hidden'}
-                    </span>
+                      <RefreshCw size={14} />
+                      <span>{isRefreshing ? 'Refreshing…' : 'Refresh'}</span>
+                    </button>
                     <button
                       type="button"
                       className={`${styles.btn} ${styles.btnPrimary}`}
-                      onClick={() => void handleSaveCookieConfig()}
-                      disabled={isSavingCookieConfig}
+                      onClick={exportConsentCsv}
+                      disabled={filteredConsents.length === 0}
                     >
-                      <Save size={15} />
-                      <span>
-                        {isSavingCookieConfig ? 'Saving…' : 'Save Cookie Config'}
-                      </span>
+                      <Download size={14} />
+                      <span>Download CSV</span>
                     </button>
                   </div>
                 </div>
 
-                <div className={styles.twoCol}>
-                  <div className={styles.fieldGroup}>
-                    <label htmlFor="cookie-banner-title" className={styles.fieldLabel}>
-                      Banner Title
-                    </label>
-                    <input
-                      id="cookie-banner-title"
-                      type="text"
-                      className={styles.input}
-                      value={cookieConfig.bannerTitle}
-                      onChange={(e) =>
-                        setCookieConfig((prev) => ({
-                          ...prev,
-                          bannerTitle: e.target.value,
-                        }))
-                      }
-                    />
-                  </div>
-                  <div className={styles.twoCol} style={{ gap: '0.85rem' }}>
-                    <div className={styles.fieldGroup}>
-                      <label htmlFor="cookie-max-age" className={styles.fieldLabel}>
-                        Cookie Expiry (Days)
-                      </label>
-                      <input
-                        id="cookie-max-age"
-                        type="number"
-                        min={1}
-                        max={365}
-                        className={styles.input}
-                        value={cookieConfig.cookieMaxAgeDays}
-                        onChange={(e) =>
-                          setCookieConfig((prev) => ({
-                            ...prev,
-                            cookieMaxAgeDays: Math.max(
-                              1,
-                              Math.min(365, Number(e.target.value) || 1)
-                            ),
-                          }))
-                        }
-                      />
-                    </div>
-                    <div className={styles.fieldGroup}>
-                      <label htmlFor="cookie-privacy-url" className={styles.fieldLabel}>
-                        Privacy Policy Route
-                      </label>
-                      <input
-                        id="cookie-privacy-url"
-                        type="text"
-                        className={styles.input}
-                        value={cookieConfig.privacyPolicyUrl}
-                        onChange={(e) =>
-                          setCookieConfig((prev) => ({
-                            ...prev,
-                            privacyPolicyUrl: e.target.value,
-                          }))
-                        }
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className={styles.fieldGroup}>
-                  <label htmlFor="cookie-banner-message" className={styles.fieldLabel}>
-                    Banner Message
-                  </label>
-                  <textarea
-                    id="cookie-banner-message"
-                    rows={2}
-                    className={styles.input}
-                    style={{ resize: 'vertical' }}
-                    value={cookieConfig.bannerMessage}
-                    onChange={(e) =>
-                      setCookieConfig((prev) => ({
-                        ...prev,
-                        bannerMessage: e.target.value,
-                      }))
-                    }
-                  />
-                </div>
-
-                <div className={styles.detailList}>
-                  <label
-                    className={styles.detailItem}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <div>
-                      <div className={styles.detailLabel}>Banner Visibility</div>
-                      <div className={styles.detailValue}>
-                        Show consent prompt on main site
-                      </div>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={cookieConfig.bannerEnabled}
-                      onChange={(e) =>
-                        setCookieConfig((prev) => ({
-                          ...prev,
-                          bannerEnabled: e.target.checked,
-                        }))
-                      }
-                    />
-                  </label>
-
-                  <label
-                    className={styles.detailItem}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <div>
-                      <div className={styles.detailLabel}>Device Data Collection</div>
-                      <div className={styles.detailValue}>
-                        Fetch device, viewport, network &amp; timezone
-                      </div>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={cookieConfig.collectDeviceInfo}
-                      onChange={(e) =>
-                        setCookieConfig((prev) => ({
-                          ...prev,
-                          collectDeviceInfo: e.target.checked,
-                        }))
-                      }
-                    />
-                  </label>
-
-                  <label
-                    className={styles.detailItem}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <div>
-                      <div className={styles.detailLabel}>Default Analytics</div>
-                      <div className={styles.detailValue}>
-                        Pre-select performance telemetry toggle
-                      </div>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={cookieConfig.defaultAnalytics}
-                      onChange={(e) =>
-                        setCookieConfig((prev) => ({
-                          ...prev,
-                          defaultAnalytics: e.target.checked,
-                        }))
-                      }
-                    />
-                  </label>
-
-                  <label
-                    className={styles.detailItem}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <div>
-                      <div className={styles.detailLabel}>Default Personalization</div>
-                      <div className={styles.detailValue}>
-                        Pre-select estate &amp; bandwidth optimization
-                      </div>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={cookieConfig.defaultPersonalization}
-                      onChange={(e) =>
-                        setCookieConfig((prev) => ({
-                          ...prev,
-                          defaultPersonalization: e.target.checked,
-                        }))
-                      }
-                    />
-                  </label>
-                </div>
-              </section>
-
-              <section className={styles.kpiGrid}>
-                <div className={`${styles.kpiCard} ${styles.kpiCardAccent}`}>
-                  <div className={styles.kpiHeader}>
-                    <span>Database Connection</span>
-                    <Database size={16} />
-                  </div>
-                  <div className={styles.kpiValue}>
-                    {dbInfo.connected ? 'Live' : 'Offline'}
-                  </div>
-                  <div className={styles.kpiMeta}>{storageBadge.label}</div>
-                </div>
-                <div className={styles.kpiCard}>
-                  <div className={styles.kpiHeader}>
-                    <span>Bookings Rows</span>
-                  </div>
-                  <div className={styles.kpiValue}>{dbInfo.bookingsCount}</div>
-                  <div className={styles.kpiMeta}>Table: bookings</div>
-                </div>
-                <div className={styles.kpiCard}>
-                  <div className={styles.kpiHeader}>
-                    <span>Consent Events</span>
-                  </div>
-                  <div className={styles.kpiValue}>{dbInfo.consentEventsCount}</div>
-                  <div className={styles.kpiMeta}>Table: visitor_consent_events</div>
-                </div>
-                <div className={styles.kpiCard}>
-                  <div className={styles.kpiHeader}>
-                    <span>Schema Objects</span>
-                  </div>
-                  <div className={styles.kpiValue}>
-                    {dbInfo.tables.length} / {dbInfo.indexes.length}
-                  </div>
-                  <div className={styles.kpiMeta}>Tables / Indexes in D1</div>
-                </div>
-              </section>
-
-              <section className={styles.card}>
-                <div className={styles.cardHeader}>
-                  <div>
-                    <h2 className={styles.cardTitle}>
-                      Cloudflare D1 Instance &amp; Schema
-                    </h2>
-                    <p className={styles.cardDesc}>
-                      Live metadata from{' '}
-                      <span className={styles.mono}>sqlite_master</span>
-                    </p>
-                  </div>
-                  <span
-                    className={`${styles.badge} ${
-                      dbInfo.connected ? styles.badgeSuccess : styles.badgeWarning
-                    }`}
-                  >
-                    <span className={styles.statusDot} />
-                    {dbInfo.connected ? 'Connected' : 'Unconfigured'}
-                  </span>
-                </div>
-
-                {dbInfo.error ? (
+                {/* 4 KPI Cards */}
+                <section className={styles.kpiGrid}>
                   <div
-                    className={`${styles.banner} ${styles.bannerError}`}
-                    style={{ marginBottom: '1rem' }}
+                    className={styles.kpiCard}
+                    style={{
+                      background: '#17291e',
+                      color: '#faf9f5',
+                      borderColor: '#17291e',
+                    }}
                   >
-                    <div>{dbInfo.error}</div>
+                    <div className={styles.kpiHeader} style={{ color: '#cfd3bd' }}>
+                      <span>CONSENT EVENTS</span>
+                    </div>
+                    <div className={styles.kpiValue} style={{ color: '#faf9f5' }}>
+                      {totalEvents}
+                    </div>
+                    <div className={styles.kpiMeta} style={{ color: '#cfd3bd' }}>
+                      {dbInfo.consentSummary.acceptAll} accept all ·{' '}
+                      {dbInfo.consentSummary.essentialOnly} reject ·{' '}
+                      {dbInfo.consentSummary.custom} custom
+                    </div>
                   </div>
-                ) : null}
 
-                <div className={styles.detailList} style={{ marginBottom: '1.25rem' }}>
-                  <div className={styles.detailItem}>
-                    <div className={styles.detailLabel}>Database Name</div>
-                    <div className={`${styles.detailValue} ${styles.mono}`}>
-                      {dbInfo.databaseName}
+                  <div className={styles.kpiCard}>
+                    <div className={styles.kpiHeader}>
+                      <span>ANALYTICS OPT-IN</span>
+                    </div>
+                    <div className={styles.kpiValue}>{analyticsPct}%</div>
+                    <div
+                      style={{
+                        height: '5px',
+                        borderRadius: '999px',
+                        background: 'rgba(18, 36, 30, 0.1)',
+                        overflow: 'hidden',
+                        marginBlock: '0.45rem',
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: `${analyticsPct}%`,
+                          height: '100%',
+                          background: '#a98a4a',
+                        }}
+                      />
+                    </div>
+                    <div className={styles.kpiMeta}>
+                      {dbInfo.consentSummary.analyticsOptIn} allowed ·{' '}
+                      {Math.max(0, totalEvents - dbInfo.consentSummary.analyticsOptIn)} refused
                     </div>
                   </div>
-                  <div className={styles.detailItem}>
-                    <div className={styles.detailLabel}>Database ID</div>
-                    <div className={`${styles.detailValue} ${styles.mono}`}>
-                      {dbInfo.databaseId}
-                    </div>
-                  </div>
-                  <div className={styles.detailItem}>
-                    <div className={styles.detailLabel}>Tables</div>
-                    <div className={styles.chipGrid}>
-                      {dbInfo.tables.length > 0 ? (
-                        dbInfo.tables.map((t) => (
-                          <span key={t} className={styles.chip}>
-                            {t}
-                          </span>
-                        ))
-                      ) : (
-                        <span className={styles.cardDesc}>No tables inspected</span>
-                      )}
-                    </div>
-                  </div>
-                  <div className={styles.detailItem}>
-                    <div className={styles.detailLabel}>Indexes</div>
-                    <div className={styles.chipGrid}>
-                      {dbInfo.indexes.length > 0 ? (
-                        dbInfo.indexes.map((idx) => (
-                          <span key={idx} className={styles.chip}>
-                            {idx}
-                          </span>
-                        ))
-                      ) : (
-                        <span className={styles.cardDesc}>No indexes inspected</span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </section>
 
-              <section className={styles.twoCol}>
-                <div className={styles.card}>
-                  <div className={styles.cardHeader}>
+                  <div className={styles.kpiCard}>
+                    <div className={styles.kpiHeader}>
+                      <span>MARKETING OPT-IN</span>
+                    </div>
+                    <div className={styles.kpiValue}>{marketingPct}%</div>
+                    <div
+                      style={{
+                        height: '5px',
+                        borderRadius: '999px',
+                        background: 'rgba(18, 36, 30, 0.1)',
+                        overflow: 'hidden',
+                        marginBlock: '0.45rem',
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: `${marketingPct}%`,
+                          height: '100%',
+                          background: '#a98a4a',
+                        }}
+                      />
+                    </div>
+                    <div className={styles.kpiMeta}>
+                      {dbInfo.consentSummary.marketingOptIn} allowed ·{' '}
+                      {Math.max(0, totalEvents - dbInfo.consentSummary.marketingOptIn)} refused
+                    </div>
+                  </div>
+
+                  <div className={styles.kpiCard}>
+                    <div className={styles.kpiHeader}>
+                      <span>VIDEOS &amp; MAPS OPT-IN</span>
+                    </div>
+                    <div className={styles.kpiValue}>{videosMapsPct}%</div>
+                    <div
+                      style={{
+                        height: '5px',
+                        borderRadius: '999px',
+                        background: 'rgba(18, 36, 30, 0.1)',
+                        overflow: 'hidden',
+                        marginBlock: '0.45rem',
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: `${videosMapsPct}%`,
+                          height: '100%',
+                          background: '#a98a4a',
+                        }}
+                      />
+                    </div>
+                    <div className={styles.kpiMeta}>
+                      {dbInfo.consentSummary.videosMapsOptIn} allowed ·{' '}
+                      {Math.max(0, totalEvents - dbInfo.consentSummary.videosMapsOptIn)} refused
+                    </div>
+                  </div>
+                </section>
+
+                {/* Live Notice Hashes */}
+                <section className={styles.card} style={{ padding: '0.95rem 1.2rem' }}>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'auto 1fr 1fr',
+                      gap: '1rem 1.5rem',
+                      alignItems: 'center',
+                    }}
+                  >
                     <div>
-                      <h2 className={styles.cardTitle}>
-                        Cookie Consent &amp; Optimization
-                      </h2>
-                      <p className={styles.cardDesc}>
-                        Aggregated visitor preferences collected from the main site
-                      </p>
-                    </div>
-                  </div>
-                  <div className={styles.detailList}>
-                    <div className={styles.detailItem}>
-                      <div className={styles.detailLabel}>Accept All</div>
-                      <div className={styles.detailValue}>
-                        {dbInfo.consentSummary.acceptAll}
+                      <div style={{ fontSize: '0.68rem', letterSpacing: '0.1em', color: '#4e5c52', fontWeight: 700 }}>
+                        LIVE NOTICE
+                      </div>
+                      <div style={{ fontSize: '0.92rem', fontWeight: 700, color: '#12241e' }}>
+                        {liveVersion}
                       </div>
                     </div>
-                    <div className={styles.detailItem}>
-                      <div className={styles.detailLabel}>Essential Only</div>
-                      <div className={styles.detailValue}>
-                        {dbInfo.consentSummary.essentialOnly}
-                      </div>
-                    </div>
-                    <div className={styles.detailItem}>
-                      <div className={styles.detailLabel}>Custom</div>
-                      <div className={styles.detailValue}>
-                        {dbInfo.consentSummary.custom}
-                      </div>
-                    </div>
-                    <div className={styles.detailItem}>
-                      <div className={styles.detailLabel}>Telemetry Opt-In</div>
-                      <div className={styles.detailValue}>
-                        {dbInfo.consentSummary.analyticsOptIn}
-                      </div>
-                    </div>
-                  </div>
-                </div>
 
-                <div className={styles.card}>
-                  <div className={styles.cardHeader}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: '0.68rem', letterSpacing: '0.1em', color: '#4e5c52', fontWeight: 700 }}>
+                        ENGLISH HASH · SHA-256
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.15rem' }}>
+                        <code
+                          className={styles.mono}
+                          style={{
+                            fontSize: '0.75rem',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {enHash}
+                        </code>
+                        <button
+                          type="button"
+                          className={styles.btn}
+                          style={{ padding: '0.2rem 0.4rem' }}
+                          aria-label="Copy English notice SHA-256 hash"
+                          onClick={() => copyToClipboard(enHash)}
+                        >
+                          {copiedText === enHash ? <Check size={12} /> : <Copy size={12} />}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: '0.68rem', letterSpacing: '0.1em', color: '#4e5c52', fontWeight: 700 }}>
+                        HINDI HASH · SHA-256
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.15rem' }}>
+                        <code
+                          className={styles.mono}
+                          style={{
+                            fontSize: '0.75rem',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {hiHash}
+                        </code>
+                        <button
+                          type="button"
+                          className={styles.btn}
+                          style={{ padding: '0.2rem 0.4rem' }}
+                          aria-label="Copy Hindi notice SHA-256 hash"
+                          onClick={() => copyToClipboard(hiHash)}
+                        >
+                          {copiedText === hiHash ? <Check size={12} /> : <Copy size={12} />}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                {/* Filters & Audit Table */}
+                <section className={styles.card}>
+                  <div className={styles.toolbar} style={{ marginBottom: '0.85rem' }}>
+                    <div className={styles.filterGroup}>
+                      {(
+                        [
+                          { id: 'today', label: 'Today' },
+                          { id: '7d', label: '7 days' },
+                          { id: '30d', label: '30 days' },
+                          { id: 'all', label: 'All time' },
+                        ] as const
+                      ).map((r) => (
+                        <button
+                          key={r.id}
+                          type="button"
+                          className={`${styles.filterPill} ${
+                            consentRange === r.id ? styles.filterPillActive : ''
+                          }`}
+                          onClick={() => setConsentRange(r.id)}
+                        >
+                          {r.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+                      gap: '0.65rem',
+                      marginBottom: '1rem',
+                      alignItems: 'end',
+                    }}
+                  >
                     <div>
-                      <h2 className={styles.cardTitle}>
-                        Device &amp; Destination Signals
-                      </h2>
-                      <p className={styles.cardDesc}>
-                        Used to optimize bandwidth and destination defaults
-                      </p>
+                      <label className={styles.fieldLabel} style={{ fontSize: '0.72rem' }}>
+                        From
+                      </label>
+                      <input
+                        type="date"
+                        className={styles.input}
+                        value={consentFrom}
+                        onChange={(e) => setConsentFrom(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label className={styles.fieldLabel} style={{ fontSize: '0.72rem' }}>
+                        To
+                      </label>
+                      <input
+                        type="date"
+                        className={styles.input}
+                        value={consentTo}
+                        onChange={(e) => setConsentTo(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label className={styles.fieldLabel} style={{ fontSize: '0.72rem' }}>
+                        Action
+                      </label>
+                      <select
+                        className={styles.select}
+                        value={consentActionFilter}
+                        onChange={(e) =>
+                          setConsentActionFilter(
+                            e.target.value as 'all' | 'accept_all' | 'essential' | 'custom'
+                          )
+                        }
+                      >
+                        <option value="all">All actions</option>
+                        <option value="accept_all">Accept all</option>
+                        <option value="essential">Reject optional</option>
+                        <option value="custom">Custom</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className={styles.fieldLabel} style={{ fontSize: '0.72rem' }}>
+                        Language
+                      </label>
+                      <select
+                        className={styles.select}
+                        value={consentLangFilter}
+                        onChange={(e) =>
+                          setConsentLangFilter(e.target.value as 'all' | 'en' | 'hi')
+                        }
+                      >
+                        <option value="all">All</option>
+                        <option value="en">EN</option>
+                        <option value="hi">HI</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className={styles.fieldLabel} style={{ fontSize: '0.72rem' }}>
+                        Anonymous ID
+                      </label>
+                      <input
+                        type="search"
+                        className={styles.input}
+                        placeholder="Paste a consent ID"
+                        value={consentIdSearch}
+                        onChange={(e) => setConsentIdSearch(e.target.value)}
+                      />
                     </div>
                   </div>
-                  <div className={styles.detailList}>
-                    <div className={styles.detailItem}>
-                      <div className={styles.detailLabel}>Devices</div>
-                      <div className={styles.detailValue}>
-                        {Object.keys(dbInfo.consentSummary.devices).length > 0
-                          ? Object.entries(dbInfo.consentSummary.devices)
-                              .map(([k, v]) => `${k}: ${v}`)
-                              .join(' · ')
-                          : '—'}
-                      </div>
-                    </div>
-                    <div className={styles.detailItem}>
-                      <div className={styles.detailLabel}>Preferred Estates</div>
-                      <div className={styles.detailValue}>
-                        {Object.keys(dbInfo.consentSummary.preferredProperties).length > 0
-                          ? Object.entries(dbInfo.consentSummary.preferredProperties)
-                              .map(([k, v]) => `${k}: ${v}`)
-                              .join(' · ')
-                          : '—'}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </section>
 
-              <section className={styles.card}>
-                <div className={styles.cardHeader}>
-                  <div>
-                    <h2 className={styles.cardTitle}>Recent Visitor Consent Events</h2>
-                    <p className={styles.cardDesc}>
-                      Latest 25 consent &amp; optimization logs
-                    </p>
-                  </div>
-                </div>
-                {dbInfo.recentConsents.length === 0 ? (
-                  <div className={styles.emptyState}>
-                    No consent telemetry rows recorded yet. Run migration{' '}
-                    <span className={styles.mono}>0002_create_visitor_telemetry.sql</span>{' '}
-                    on D1 and accept/customize cookies on the main site.
-                  </div>
-                ) : (
-                  <div className={styles.tableWrap}>
-                    <table className={styles.table}>
-                      <thead>
-                        <tr>
-                          <th>Choice</th>
-                          <th>Device</th>
-                          <th>Connection</th>
-                          <th>Preferred Estate</th>
-                          <th>Path</th>
-                          <th>Recorded</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {dbInfo.recentConsents.map((c) => (
-                          <tr key={c.id}>
-                            <td style={{ textTransform: 'capitalize', fontWeight: 600 }}>
-                              {c.consentChoice}
-                            </td>
-                            <td>
-                              {c.deviceType || '—'}
-                              {c.viewportWidth ? ` (${c.viewportWidth}px)` : ''}
-                            </td>
-                            <td>{c.connectionType || '—'}</td>
-                            <td style={{ textTransform: 'capitalize' }}>
-                              {c.preferredProperty || 'auto'}
-                            </td>
-                            <td className={styles.mono}>{c.landingPath || '—'}</td>
-                            <td>{formatDate(c.createdAt)}</td>
+                  {filteredConsents.length === 0 ? (
+                    <div className={styles.emptyState}>
+                      No consent audit events match the current filters.
+                    </div>
+                  ) : (
+                    <div className={styles.tableWrap}>
+                      <table className={styles.table}>
+                        <thead>
+                          <tr>
+                            <th>TIMESTAMP</th>
+                            <th>ANONYMOUS ID</th>
+                            <th>ACTION</th>
+                            <th>GRANULAR CONSENTS</th>
+                            <th>LANGUAGE</th>
+                            <th>MASKED IP</th>
+                            <th>NOTICE HASH (SHA-256)</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </section>
-            </>
-          ) : null}
+                        </thead>
+                        <tbody>
+                          {filteredConsents.map((c) => {
+                            const actionLabel =
+                              c.consentChoice === 'all'
+                                ? 'Accept all'
+                                : c.consentChoice === 'essential'
+                                  ? 'Reject optional'
+                                  : 'Custom';
+                            const actionColor =
+                              c.consentChoice === 'all'
+                                ? '#166534'
+                                : c.consentChoice === 'essential'
+                                  ? '#991b1b'
+                                  : '#6b4f1d';
+                            const isLiveHash =
+                              c.noticeHash === enHash || c.noticeHash === hiHash;
+
+                            const renderPermChip = (label: string, allowed: boolean) => (
+                              <span
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.2rem',
+                                  padding: '0.15rem 0.45rem',
+                                  borderRadius: '6px',
+                                  fontSize: '0.7rem',
+                                  fontWeight: 600,
+                                  background: allowed
+                                    ? 'rgba(22, 101, 52, 0.1)'
+                                    : 'rgba(153, 27, 27, 0.08)',
+                                  color: allowed ? '#166534' : '#991b1b',
+                                }}
+                              >
+                                {allowed ? '✓' : '✕'} {label}
+                              </span>
+                            );
+
+                            return (
+                              <tr key={c.id}>
+                                <td style={{ whiteSpace: 'nowrap' }}>
+                                  {formatDate(c.createdAt)}
+                                </td>
+                                <td>
+                                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                                    <span className={styles.mono} style={{ fontSize: '0.76rem' }}>
+                                      {c.id.slice(0, 8)}…{c.id.slice(-4)}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      className={styles.btn}
+                                      style={{ padding: '0.15rem 0.3rem' }}
+                                      aria-label={`Copy ID ${c.id}`}
+                                      onClick={() => copyToClipboard(c.id)}
+                                    >
+                                      {copiedText === c.id ? (
+                                        <Check size={11} />
+                                      ) : (
+                                        <Copy size={11} />
+                                      )}
+                                    </button>
+                                  </div>
+                                </td>
+                                <td>
+                                  <div style={{ fontWeight: 700, color: actionColor, fontSize: '0.8rem' }}>
+                                    {actionLabel}
+                                  </div>
+                                  <div style={{ fontSize: '0.7rem', color: '#4e5c52' }}>
+                                    Cookie Banner
+                                  </div>
+                                </td>
+                                <td>
+                                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.28rem' }}>
+                                    {renderPermChip('Necessary', true)}
+                                    {renderPermChip('Analytics', c.analyticsEnabled)}
+                                    {renderPermChip('Marketing', c.marketingEnabled)}
+                                    {renderPermChip('Videos & maps', c.videosMapsEnabled)}
+                                  </div>
+                                </td>
+                                <td>
+                                  <span className={styles.badge}>
+                                    {c.language.toUpperCase()}
+                                  </span>
+                                </td>
+                                <td className={styles.mono} style={{ fontSize: '0.78rem' }}>
+                                  {c.maskedIp}
+                                </td>
+                                <td>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                                    <span className={styles.mono} style={{ fontSize: '0.74rem' }}>
+                                      {c.noticeHash.slice(0, 12)}…
+                                    </span>
+                                    <button
+                                      type="button"
+                                      className={styles.btn}
+                                      style={{ padding: '0.15rem 0.3rem' }}
+                                      aria-label="Copy notice hash"
+                                      onClick={() => copyToClipboard(c.noticeHash)}
+                                    >
+                                      {copiedText === c.noticeHash ? (
+                                        <Check size={11} />
+                                      ) : (
+                                        <Copy size={11} />
+                                      )}
+                                    </button>
+                                  </div>
+                                  <div style={{ fontSize: '0.68rem', color: '#4e5c52', marginTop: '0.15rem' }}>
+                                    {c.noticeVersion}{' '}
+                                    {isLiveHash ? (
+                                      <span style={{ color: '#166534', fontWeight: 700 }}>
+                                        LIVE
+                                      </span>
+                                    ) : null}
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </section>
+              </>
+            );
+          })() : null}
 
           {activeTab === 'bookings' ? (
             <section className={styles.card}>
@@ -3318,29 +3449,76 @@ export function AdminDashboardClient({
                     <option value="bodhgaya">Sambodhi Retreat Bodhgaya</option>
                     <option value="dhanbad">Sambodhi Retreat Dhanbad</option>
                   </select>
+                  <select
+                    className={styles.select}
+                    value={gallerySectionFilter}
+                    onChange={(e) => setGallerySectionFilter(e.target.value)}
+                    aria-label="Filter by gallery section"
+                  >
+                    <option value="all">All 4 Gallery Sections</option>
+                    <option value="dome">Dome Gallery (9 Images)</option>
+                    <option value="strip-1">Horizontal Section 1 (Right → Left)</option>
+                    <option value="strip-2">Horizontal Section 2 (Left → Right)</option>
+                    <option value="strip-3">Horizontal Section 3 (Right → Left)</option>
+                  </select>
                 </div>
+                <Link href="/gallery" className={styles.btn}>
+                  <span>Open Public Gallery</span>
+                  <ExternalLink size={14} />
+                </Link>
               </div>
 
               {properties
                 .filter((p) => propertyFilter === 'all' || p.slug === propertyFilter)
                 .map((prop) => {
-                  const zones = prop.galleryZones ?? [];
-                  const newZoneLabel = newZoneLabels[prop.slug] ?? '';
-                  const publishedCount = prop.gallery.filter(
+                  const categories = (prop.galleryZones ?? [])
+                    .slice()
+                    .sort((a, b) => a.order - b.order);
+                  const publishedList = prop.gallery.filter(
                     (g) => g.published !== false
-                  ).length;
+                  );
+                  const publishedCount = publishedList.length;
 
-                  const handleGalleryDrop = (targetId: string) => {
-                    if (!draggedGalleryKey || !roleProfile.canEditContent) return;
-                    const [dragSlug, dragId] = draggedGalleryKey.split('::');
-                    setDraggedGalleryKey(null);
-                    if (dragSlug !== prop.slug || !dragId || dragId === targetId) return;
+                  const explicitDome = publishedList.filter(
+                    (g) => g.placement === 'dome'
+                  );
+                  const domePreview = (
+                    explicitDome.length > 0
+                      ? explicitDome
+                      : publishedList.filter((g) => !g.placement)
+                  ).slice(0, 9);
 
+                  const filteredGallery =
+                    gallerySectionFilter === 'all'
+                      ? prop.gallery
+                      : prop.gallery.filter((g) => {
+                          if (gallerySectionFilter === 'dome') {
+                            return g.placement === 'dome';
+                          }
+                          if (gallerySectionFilter === 'strip-1') {
+                            return (
+                              g.placement === 'strip-1' || g.placement === 'serpentine'
+                            );
+                          }
+                          return g.placement === gallerySectionFilter;
+                        });
+
+                  const sectionCounts = {
+                    dome: publishedList.filter((g) => g.placement === 'dome').length,
+                    strip1: publishedList.filter(
+                      (g) => g.placement === 'strip-1' || g.placement === 'serpentine'
+                    ).length,
+                    strip2: publishedList.filter((g) => g.placement === 'strip-2').length,
+                    strip3: publishedList.filter((g) => g.placement === 'strip-3').length,
+                  };
+
+                  const reorderByIds = (fromId: string, toId: string) => {
+                    if (!roleProfile.canEditContent || fromId === toId) return;
                     const ids = prop.gallery
                       .map((g) => g.id)
                       .filter((id): id is string => Boolean(id));
-                    const fromIdx = ids.indexOf(dragId);
-                    const toIdx = ids.indexOf(targetId);
+                    const fromIdx = ids.indexOf(fromId);
+                    const toIdx = ids.indexOf(toId);
                     if (fromIdx === -1 || toIdx === -1) return;
 
                     const nextIds = [...ids];
@@ -3355,6 +3533,14 @@ export function AdminDashboardClient({
                     });
                   };
 
+                  const handleGalleryDrop = (targetId: string) => {
+                    if (!draggedGalleryKey || !roleProfile.canEditContent) return;
+                    const [dragSlug, dragId] = draggedGalleryKey.split('::');
+                    setDraggedGalleryKey(null);
+                    if (dragSlug !== prop.slug || !dragId || dragId === targetId) return;
+                    reorderByIds(dragId, targetId);
+                  };
+
                   return (
                     <section key={`gallery-${prop.slug}`} className={styles.card}>
                       <div className={styles.cardHeader}>
@@ -3362,7 +3548,7 @@ export function AdminDashboardClient({
                           <h2 className={styles.cardTitle}>{prop.name} Gallery</h2>
                           <p className={styles.cardDesc}>
                             {publishedCount} published · {prop.gallery.length - publishedCount}{' '}
-                            draft · Drag cards to reorder
+                            draft · Drag cards or use arrows to reorder
                           </p>
                         </div>
                         <div className={styles.filterGroup}>
@@ -3375,163 +3561,186 @@ export function AdminDashboardClient({
                                   type: 'gallery_image',
                                   propertySlug: prop.slug,
                                   propertyName: prop.name,
-                                  zones,
+                                  zones: categories,
                                   image: {
                                     src: '',
                                     title: '',
                                     description: '',
                                     alt: '',
-                                    category: 'grounds',
-                                    zone: zones[0]?.id || 'grounds',
+                                    category: categories[0]?.id || 'resort-architecture',
+                                    zone: categories[0]?.id || 'resort-architecture',
                                     published: true,
+                                    placement:
+                                      gallerySectionFilter !== 'all'
+                                        ? (gallerySectionFilter as GalleryPlacement)
+                                        : undefined,
                                   },
                                 })
                               }
                             >
                               <Plus size={16} />
-                              <span>Add Image</span>
+                              <span>Add Photograph</span>
                             </button>
                           ) : null}
                           <Link href={`/${prop.slug}/gallery`} className={styles.btn}>
-                            <span>Open Gallery</span>
+                            <span>View {prop.slug === 'bodhgaya' ? 'Bodhgaya' : 'Dhanbad'}</span>
                             <ExternalLink size={14} />
                           </Link>
                         </div>
                       </div>
 
-                      {/* Configurable Exhibition Zones */}
+                      {/* 9-Slot Dome Composition Preview & Section Readiness */}
                       <div
                         style={{
                           marginBottom: '1rem',
-                          padding: '0.75rem 0.9rem',
+                          padding: '0.85rem 1rem',
                           borderRadius: '10px',
                           background: 'rgba(242, 238, 232, 0.55)',
                           border: '1px solid rgba(18, 36, 30, 0.1)',
                           display: 'flex',
-                          flexWrap: 'wrap',
-                          alignItems: 'center',
-                          gap: '0.5rem',
+                          flexDirection: 'column',
+                          gap: '0.7rem',
                         }}
                       >
-                        <span
+                        <div
                           style={{
-                            fontSize: '0.72rem',
-                            fontWeight: 700,
-                            letterSpacing: '0.08em',
-                            textTransform: 'uppercase',
-                            color: '#6b4f1d',
-                            marginRight: '0.25rem',
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: '0.5rem',
                           }}
                         >
-                          Exhibition Zones:
-                        </span>
-                        {zones.map((z, zIdx) => (
                           <span
-                            key={z.id}
-                            className={styles.badge}
                             style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '0.35rem',
-                              background: '#faf9f5',
-                              border: '1px solid rgba(18, 36, 30, 0.16)',
-                              color: '#12241e',
+                              fontSize: '0.72rem',
+                              fontWeight: 700,
+                              letterSpacing: '0.08em',
+                              textTransform: 'uppercase',
+                              color: '#6b4f1d',
                             }}
                           >
-                            <span>{z.label}</span>
-                            {roleProfile.canEditContent && zones.length > 1 ? (
-                              <button
-                                type="button"
-                                aria-label={`Remove zone ${z.label}`}
+                            Dome Arch Preview ({domePreview.length} / 9 Positions) ·{' '}
+                            {sectionCounts.dome >= 9
+                              ? '9 explicit dome images'
+                              : `${sectionCounts.dome} explicit, auto-filling to 9`}
+                          </span>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', fontSize: '0.72rem' }}>
+                            <span className={styles.badge}>
+                              Section 1 (R→L): {sectionCounts.strip1}
+                            </span>
+                            <span className={styles.badge}>
+                              Section 2 (L→R): {sectionCounts.strip2}
+                            </span>
+                            <span className={styles.badge}>
+                              Section 3 (R→L): {sectionCounts.strip3}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div
+                          style={{
+                            display: 'grid',
+                            gridTemplateColumns: 'repeat(9, minmax(0, 1fr))',
+                            gap: '0.45rem',
+                          }}
+                        >
+                          {Array.from({ length: 9 }).map((_, slotIdx) => {
+                            const slotImg = domePreview[slotIdx];
+                            const isApex = slotIdx === 4;
+                            return (
+                              <div
+                                key={`${prop.slug}-slot-${slotIdx}`}
                                 style={{
-                                  border: 0,
-                                  background: 'transparent',
-                                  cursor: 'pointer',
-                                  padding: 0,
-                                  color: '#991b1b',
-                                  display: 'inline-flex',
-                                }}
-                                onClick={() => {
-                                  const nextZones = zones
-                                    .filter((_, i) => i !== zIdx)
-                                    .map((item, i) => ({ ...item, order: i }));
-                                  void handleSaveContent({
-                                    action: 'save_gallery_zones',
-                                    slug: prop.slug,
-                                    zones: nextZones,
-                                  });
+                                  aspectRatio: '4 / 3',
+                                  borderRadius: '6px',
+                                  overflow: 'hidden',
+                                  position: 'relative',
+                                  border: isApex
+                                    ? '2px solid #a98a4a'
+                                    : '1px solid rgba(18, 36, 30, 0.16)',
+                                  background: slotImg ? '#faf9f5' : 'rgba(18, 36, 30, 0.06)',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
                                 }}
                               >
-                                <X size={12} />
-                              </button>
-                            ) : null}
-                          </span>
-                        ))}
-                        {roleProfile.canEditContent ? (
-                          <form
-                            style={{ display: 'inline-flex', gap: '0.35rem', marginLeft: 'auto' }}
-                            onSubmit={(e) => {
-                              e.preventDefault();
-                              const label = newZoneLabel.trim();
-                              if (!label) return;
-                              const id = label
-                                .toLowerCase()
-                                .replace(/[^a-z0-9]+/g, '-')
-                                .replace(/^-|-$/g, '');
-                              if (!id || zones.some((z) => z.id === id)) return;
-                              const nextZones = [
-                                ...zones,
-                                { id, label, order: zones.length },
-                              ];
-                              setNewZoneLabels((prev) => ({ ...prev, [prop.slug]: '' }));
-                              void handleSaveContent({
-                                action: 'save_gallery_zones',
-                                slug: prop.slug,
-                                zones: nextZones,
-                              });
-                            }}
-                          >
-                            <input
-                              type="text"
-                              className={styles.input}
-                              style={{ padding: '0.3rem 0.55rem', fontSize: '0.78rem', width: '140px' }}
-                              placeholder="New zone name…"
-                              value={newZoneLabel}
-                              onChange={(e) =>
-                                setNewZoneLabels((prev) => ({
-                                  ...prev,
-                                  [prop.slug]: e.target.value,
-                                }))
-                              }
-                            />
-                            <button
-                              type="submit"
-                              className={`${styles.btn} ${styles.btnCompact}`}
-                              disabled={isSavingContent || !newZoneLabel.trim()}
-                            >
-                              <Plus size={13} />
-                              <span>Add Zone</span>
-                            </button>
-                          </form>
-                        ) : null}
+                                {slotImg ? (
+                                  /* eslint-disable-next-line @next/next/no-img-element */
+                                  <img
+                                    src={slotImg.src}
+                                    alt={slotImg.alt}
+                                    style={{
+                                      width: '100%',
+                                      height: '100%',
+                                      objectFit: 'cover',
+                                      display: 'block',
+                                    }}
+                                  />
+                                ) : (
+                                  <span style={{ fontSize: '0.68rem', color: '#991b1b', fontWeight: 600 }}>
+                                    Empty
+                                  </span>
+                                )}
+                                <span
+                                  style={{
+                                    position: 'absolute',
+                                    bottom: '2px',
+                                    left: '3px',
+                                    padding: '1px 4px',
+                                    borderRadius: '4px',
+                                    background: 'rgba(18, 36, 30, 0.8)',
+                                    color: '#faf9f5',
+                                    fontSize: '0.6rem',
+                                    fontWeight: 600,
+                                  }}
+                                >
+                                  {isApex ? 'Apex' : `#${slotIdx + 1}`}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
 
-                      {prop.gallery.length === 0 ? (
+                      {filteredGallery.length === 0 ? (
                         <div className={styles.emptyState}>
-                          No gallery images configured for {prop.name}.
+                          {prop.gallery.length === 0
+                            ? `No gallery photographs configured for ${prop.name}.`
+                            : 'No photographs explicitly assigned to this section yet.'}
                         </div>
                       ) : (
                         <div
                           style={{
                             display: 'grid',
-                            gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+                            gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
                             gap: '0.9rem',
                           }}
                         >
-                          {prop.gallery.map((img, idx) => {
+                          {filteredGallery.map((img, idx) => {
                             const itemId = img.id ?? `${prop.slug}-${idx}`;
+                            const globalIdx = prop.gallery.findIndex(
+                              (g) => (g.id ?? '') === itemId
+                            );
+                            const prevSibling =
+                              globalIdx > 0 ? prop.gallery[globalIdx - 1] : undefined;
+                            const nextSibling =
+                              globalIdx >= 0 && globalIdx < prop.gallery.length - 1
+                                ? prop.gallery[globalIdx + 1]
+                                : undefined;
                             const isPublished = img.published !== false;
                             const dragKey = `${prop.slug}::${itemId}`;
+                            const categoryId = getMediaCategoryId(img, categories);
+                            const categoryLabel = getGalleryCategoryLabel(
+                              categoryId,
+                              categories
+                            );
+                            const isConfirmingDelete = confirmDeleteGalleryKey === dragKey;
+                            const currentPlacement =
+                              img.placement === 'serpentine'
+                                ? 'strip-1'
+                                : (img.placement ?? 'auto');
+
                             return (
                               <div
                                 key={itemId}
@@ -3563,7 +3772,7 @@ export function AdminDashboardClient({
                                     alt={img.alt}
                                     style={{
                                       width: '100%',
-                                      height: '136px',
+                                      height: '148px',
                                       objectFit: 'cover',
                                       display: 'block',
                                     }}
@@ -3586,7 +3795,7 @@ export function AdminDashboardClient({
                                 </div>
                                 <div
                                   style={{
-                                    padding: '0.7rem 0.8rem',
+                                    padding: '0.75rem 0.85rem',
                                     display: 'flex',
                                     flexDirection: 'column',
                                     gap: '0.55rem',
@@ -3600,15 +3809,15 @@ export function AdminDashboardClient({
                                         fontSize: '0.68rem',
                                         textTransform: 'uppercase',
                                         letterSpacing: '0.1em',
-                                        color: '#a98a4a',
+                                        color: '#6b4f1d',
                                         fontWeight: 600,
                                       }}
                                     >
-                                      #{idx + 1} · {img.zone || img.category || 'grounds'}
+                                      #{(globalIdx >= 0 ? globalIdx : idx) + 1} · {categoryLabel}
                                     </div>
                                     <div
                                       style={{
-                                        fontSize: '0.86rem',
+                                        fontSize: '0.88rem',
                                         fontWeight: 600,
                                         lineHeight: 1.32,
                                         color: '#12241e',
@@ -3631,45 +3840,15 @@ export function AdminDashboardClient({
                                     ) : null}
                                   </div>
                                   {roleProfile.canEditContent ? (
-                                    <div style={{ display: 'flex', gap: '0.4rem' }}>
-                                      <button
-                                        type="button"
-                                        className={styles.btn}
-                                        style={{
-                                          flex: 1,
-                                          justifyContent: 'center',
-                                          padding: '0.4rem 0.55rem',
-                                        }}
-                                        onClick={() =>
-                                          setContentModal({
-                                            type: 'gallery_image',
-                                            propertySlug: prop.slug,
-                                            propertyName: prop.name,
-                                            zones,
-                                            image: {
-                                              id: itemId,
-                                              src: img.src,
-                                              title: img.title,
-                                              description: img.description,
-                                              alt: img.alt,
-                                              category: img.category,
-                                              zone: img.zone,
-                                              order: img.order,
-                                              published: isPublished,
-                                              display3d: img.display3d,
-                                            },
-                                          })
-                                        }
-                                      >
-                                        <Pencil size={13} />
-                                        <span>Edit</span>
-                                      </button>
-                                      <button
-                                        type="button"
-                                        className={styles.btn}
-                                        style={{ padding: '0.4rem 0.55rem', fontSize: '0.74rem' }}
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                                      <select
+                                        className={styles.select}
+                                        style={{ padding: '0.32rem 0.5rem', fontSize: '0.75rem' }}
+                                        aria-label={`Assign section for ${img.title || img.alt}`}
+                                        value={currentPlacement}
                                         disabled={isSavingContent}
-                                        onClick={() =>
+                                        onChange={(e) => {
+                                          const nextVal = e.target.value;
                                           void handleSaveContent({
                                             action: 'save_gallery_image',
                                             slug: prop.slug,
@@ -3680,33 +3859,171 @@ export function AdminDashboardClient({
                                               title: img.title,
                                               description: img.description,
                                               alt: img.alt,
-                                              category: img.category,
-                                              zone: img.zone,
+                                              category: categoryId,
+                                              zone: categoryId,
                                               order: img.order,
-                                              published: !isPublished,
-                                              display3d: img.display3d,
+                                              published: isPublished,
+                                              placement:
+                                                nextVal === 'auto'
+                                                  ? undefined
+                                                  : (nextVal as GalleryPlacement),
                                             },
-                                          })
-                                        }
+                                          });
+                                        }}
                                       >
-                                        {isPublished ? 'Unpublish' : 'Publish'}
-                                      </button>
-                                      <button
-                                        type="button"
-                                        className={styles.btn}
-                                        style={{ padding: '0.4rem 0.55rem', color: '#991b1b' }}
-                                        aria-label={`Delete ${img.title || img.alt}`}
-                                        disabled={isSavingContent}
-                                        onClick={() =>
-                                          void handleSaveContent({
-                                            action: 'delete_gallery_image',
-                                            slug: prop.slug,
-                                            id: itemId,
-                                          })
-                                        }
-                                      >
-                                        <Trash2 size={13} />
-                                      </button>
+                                        <option value="auto">Section: Auto-Assign</option>
+                                        <option value="dome">Section: Dome Gallery (9)</option>
+                                        <option value="strip-1">Section 1 (Right → Left)</option>
+                                        <option value="strip-2">Section 2 (Left → Right)</option>
+                                        <option value="strip-3">Section 3 (Right → Left)</option>
+                                      </select>
+
+                                      <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
+                                        <button
+                                          type="button"
+                                          className={styles.btn}
+                                          style={{ padding: '0.35rem 0.45rem' }}
+                                          aria-label={`Move ${img.title || img.alt} earlier`}
+                                          disabled={isSavingContent || !prevSibling?.id}
+                                          onClick={() => {
+                                            if (prevSibling?.id) reorderByIds(itemId, prevSibling.id);
+                                          }}
+                                        >
+                                          <ArrowLeft size={12} />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className={styles.btn}
+                                          style={{ padding: '0.35rem 0.45rem' }}
+                                          aria-label={`Move ${img.title || img.alt} later`}
+                                          disabled={isSavingContent || !nextSibling?.id}
+                                          onClick={() => {
+                                            if (nextSibling?.id) reorderByIds(itemId, nextSibling.id);
+                                          }}
+                                        >
+                                          <ArrowRight size={12} />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className={styles.btn}
+                                          style={{
+                                            flex: 1,
+                                            justifyContent: 'center',
+                                            padding: '0.35rem 0.5rem',
+                                          }}
+                                          onClick={() =>
+                                            setContentModal({
+                                              type: 'gallery_image',
+                                              propertySlug: prop.slug,
+                                              propertyName: prop.name,
+                                              zones: categories,
+                                              image: {
+                                                id: itemId,
+                                                src: img.src,
+                                                title: img.title,
+                                                description: img.description,
+                                                alt: img.alt,
+                                                category: categoryId,
+                                                zone: categoryId,
+                                                order: img.order,
+                                                published: isPublished,
+                                                placement: img.placement,
+                                              },
+                                            })
+                                          }
+                                        >
+                                          <Pencil size={12} />
+                                          <span>Edit</span>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className={styles.btn}
+                                          style={{ padding: '0.35rem 0.5rem', fontSize: '0.72rem' }}
+                                          disabled={isSavingContent}
+                                          onClick={() =>
+                                            void handleSaveContent({
+                                              action: 'save_gallery_image',
+                                              slug: prop.slug,
+                                              id: itemId,
+                                              data: {
+                                                id: itemId,
+                                                src: img.src,
+                                                title: img.title,
+                                                description: img.description,
+                                                alt: img.alt,
+                                                category: categoryId,
+                                                zone: categoryId,
+                                                order: img.order,
+                                                published: !isPublished,
+                                                placement: img.placement,
+                                              },
+                                            })
+                                          }
+                                        >
+                                          {isPublished ? 'Unpublish' : 'Publish'}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className={styles.btn}
+                                          style={{ padding: '0.35rem 0.45rem', color: '#991b1b' }}
+                                          aria-label={`Delete ${img.title || img.alt}`}
+                                          disabled={isSavingContent}
+                                          onClick={() => setConfirmDeleteGalleryKey(dragKey)}
+                                        >
+                                          <Trash2 size={12} />
+                                        </button>
+                                      </div>
+
+                                      {isConfirmingDelete ? (
+                                        <div
+                                          style={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'space-between',
+                                            gap: '0.4rem',
+                                            padding: '0.4rem 0.55rem',
+                                            borderRadius: '8px',
+                                            background: 'rgba(153, 27, 27, 0.08)',
+                                            border: '1px solid rgba(153, 27, 27, 0.25)',
+                                          }}
+                                        >
+                                          <span style={{ fontSize: '0.72rem', color: '#991b1b', fontWeight: 600 }}>
+                                            Delete photo?
+                                          </span>
+                                          <div style={{ display: 'flex', gap: '0.3rem' }}>
+                                            <button
+                                              type="button"
+                                              className={styles.btn}
+                                              style={{ padding: '0.2rem 0.45rem', fontSize: '0.72rem' }}
+                                              onClick={() => setConfirmDeleteGalleryKey(null)}
+                                            >
+                                              Cancel
+                                            </button>
+                                            <button
+                                              type="button"
+                                              className={styles.btn}
+                                              style={{
+                                                padding: '0.2rem 0.45rem',
+                                                fontSize: '0.72rem',
+                                                background: '#991b1b',
+                                                color: '#faf9f5',
+                                                borderColor: '#991b1b',
+                                              }}
+                                              disabled={isSavingContent}
+                                              onClick={() => {
+                                                setConfirmDeleteGalleryKey(null);
+                                                void handleSaveContent({
+                                                  action: 'delete_gallery_image',
+                                                  slug: prop.slug,
+                                                  id: itemId,
+                                                });
+                                              }}
+                                            >
+                                              Confirm
+                                            </button>
+                                          </div>
+                                        </div>
+                                      ) : null}
                                     </div>
                                   ) : null}
                                 </div>
@@ -4644,122 +4961,6 @@ export function AdminDashboardClient({
             </>
           ) : null}
 
-          {activeTab === 'system' ? (
-            <>
-              <section className={styles.card}>
-                <div className={styles.cardHeader}>
-                  <div>
-                    <h2 className={styles.cardTitle}>
-                      Environment & Integration Readiness
-                    </h2>
-                    <p className={styles.cardDesc}>
-                      Live configuration flags (secret values are never exposed)
-                    </p>
-                  </div>
-                </div>
-                <div className={styles.detailList}>
-                  <div className={styles.detailItem}>
-                    <div className={styles.detailLabel}>Booking Storage Mode</div>
-                    <div className={styles.detailValue}>{storageBadge.label}</div>
-                  </div>
-                  <div className={styles.detailItem}>
-                    <div className={styles.detailLabel}>Public Site URL</div>
-                    <div className={styles.detailValue}>{data.system.siteUrl}</div>
-                  </div>
-                  <div className={styles.detailItem}>
-                    <div className={styles.detailLabel}>Worker URL Configured</div>
-                    <div className={styles.detailValue}>
-                      {data.system.workerUrlConfigured ? 'Yes' : 'No'}
-                    </div>
-                  </div>
-                  <div className={styles.detailItem}>
-                    <div className={styles.detailLabel}>Worker Booking Secret</div>
-                    <div className={styles.detailValue}>
-                      {data.system.bookingSecretConfigured ? 'Configured' : 'Not set'}
-                    </div>
-                  </div>
-                  <div className={styles.detailItem}>
-                    <div className={styles.detailLabel}>Admin API Token</div>
-                    <div className={styles.detailValue}>
-                      {data.system.adminTokenConfigured ? 'Configured' : 'Not set'}
-                    </div>
-                  </div>
-                  <div className={styles.detailItem}>
-                    <div className={styles.detailLabel}>D1 REST API Credentials</div>
-                    <div className={styles.detailValue}>
-                      {data.system.d1RestConfigured ? 'Configured' : 'Not set'}
-                    </div>
-                  </div>
-                  <div className={styles.detailItem}>
-                    <div className={styles.detailLabel}>WhatsApp Concierge</div>
-                    <div className={styles.detailValue}>
-                      {data.system.whatsappConfigured
-                        ? 'Configured'
-                        : 'Pending owner verification'}
-                    </div>
-                  </div>
-                  <div className={styles.detailItem}>
-                    <div className={styles.detailLabel}>Admin Credentials</div>
-                    <div className={styles.detailValue}>
-                      {data.system.customAdminCredentialsConfigured
-                        ? 'Custom env ID & password'
-                        : 'Default dev credentials (set ADMIN_USERNAME & ADMIN_PASSWORD)'}
-                    </div>
-                  </div>
-                  <div className={styles.detailItem}>
-                    <div className={styles.detailLabel}>Session Signing Secret</div>
-                    <div className={styles.detailValue}>
-                      {data.system.adminSessionSecretConfigured
-                        ? 'Configured'
-                        : 'Using fallback (set ADMIN_SESSION_SECRET in production)'}
-                    </div>
-                  </div>
-                </div>
-              </section>
-
-              <section className={styles.twoCol}>
-                <div className={styles.card}>
-                  <div className={styles.cardHeader}>
-                    <h2 className={styles.cardTitle}>Social Channels</h2>
-                    <button
-                      type="button"
-                      className={`${styles.btn} ${styles.btnCompact}`}
-                      onClick={() =>
-                        setContentModal({ type: 'social_links', socialLinks })
-                      }
-                    >
-                      <Pencil size={16} />
-                      <span>Edit Links</span>
-                    </button>
-                  </div>
-                  <div className={styles.detailList}>
-                    {Object.entries(socialLinks).map(([network, url]) => (
-                      <div key={network} className={styles.detailItem}>
-                        <div className={styles.detailLabel}>{network}</div>
-                        <div className={styles.detailValue}>{url}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className={styles.card}>
-                  <div className={styles.cardHeader}>
-                    <h2 className={styles.cardTitle}>Legal & Policy Routes</h2>
-                  </div>
-                  <div className={styles.detailList}>
-                    {Object.entries(data.legalRoutes).map(([label, href]) => (
-                      <div key={label} className={styles.detailItem}>
-                        <div className={styles.detailLabel}>{label}</div>
-                        <div className={styles.detailValue}>
-                          <Link href={href}>{href}</Link>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </section>
-            </>
-          ) : null}
         </main>
       </div>
 

@@ -1,8 +1,11 @@
 import crypto from 'node:crypto';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
+import { computeNoticeHash, getLiveNoticeHashes } from '@/lib/consent-audit';
+import { CONSENT_NOTICE_VERSION } from '@/lib/cookie-config';
 import type {
   BookingStorageMode,
   CloudflareDbInfo,
+  ConsentLanguage,
   VisitorConsentPayload,
   VisitorConsentRecord,
 } from '@/lib/booking-types';
@@ -90,14 +93,48 @@ export async function storeVisitorConsentInCloudflare(
 ): Promise<{ stored: boolean; mode: BookingStorageMode; id: string }> {
   const id = crypto.randomUUID();
   const createdAt = new Date().toISOString();
+  const language: ConsentLanguage = payload.language ?? 'en';
+  const noticeVersion = payload.noticeVersion ?? CONSENT_NOTICE_VERSION;
+  const noticeHash = payload.noticeHash ?? computeNoticeHash(language);
+  const maskedIp = payload.maskedIp ?? '0.0.0.0';
+  const marketingEnabled = payload.marketingEnabled ? 1 : 0;
+  const videosMapsEnabled = payload.videosMapsEnabled ? 1 : 0;
 
-  const sql = `INSERT INTO visitor_consent_events (
+  const fullSql = `INSERT INTO visitor_consent_events (
+    id, consent_choice, analytics_enabled, marketing_enabled, videos_maps_enabled,
+    personalization_enabled, language, notice_version, notice_hash, masked_ip,
+    preferred_property, device_type, viewport_width, connection_type,
+    reduced_motion, timezone, landing_path, created_at
+  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+
+  const fullParams = [
+    id,
+    payload.consentChoice,
+    payload.analyticsEnabled ? 1 : 0,
+    marketingEnabled,
+    videosMapsEnabled,
+    payload.personalizationEnabled ? 1 : 0,
+    language,
+    noticeVersion,
+    noticeHash,
+    maskedIp,
+    payload.preferredProperty ?? null,
+    payload.deviceType ?? null,
+    typeof payload.viewportWidth === 'number' ? payload.viewportWidth : null,
+    payload.connectionType ?? null,
+    payload.reducedMotion ? 1 : 0,
+    payload.timezone ?? null,
+    payload.landingPath ?? null,
+    createdAt,
+  ];
+
+  const legacySql = `INSERT INTO visitor_consent_events (
     id, consent_choice, analytics_enabled, personalization_enabled,
     preferred_property, device_type, viewport_width, connection_type,
     reduced_motion, timezone, landing_path, created_at
   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
-  const params = [
+  const legacyParams = [
     id,
     payload.consentChoice,
     payload.analyticsEnabled ? 1 : 0,
@@ -115,10 +152,15 @@ export async function storeVisitorConsentInCloudflare(
   const db = await getBoundD1();
   if (db) {
     try {
-      await db.prepare(sql).bind(...params).run();
+      await db.prepare(fullSql).bind(...fullParams).run();
       return { stored: true, mode: 'd1-binding', id };
     } catch {
-      return { stored: false, mode: 'd1-binding', id };
+      try {
+        await db.prepare(legacySql).bind(...legacyParams).run();
+        return { stored: true, mode: 'd1-binding', id };
+      } catch {
+        return { stored: false, mode: 'd1-binding', id };
+      }
     }
   }
 
@@ -129,10 +171,15 @@ export async function storeVisitorConsentInCloudflare(
 
   if (accountId && databaseId && apiToken) {
     try {
-      await runD1Query(sql, params);
+      await runD1Query(fullSql, fullParams);
       return { stored: true, mode: 'd1-rest', id };
     } catch {
-      return { stored: false, mode: 'd1-rest', id };
+      try {
+        await runD1Query(legacySql, legacyParams);
+        return { stored: true, mode: 'd1-rest', id };
+      } catch {
+        return { stored: false, mode: 'd1-rest', id };
+      }
     }
   }
 
@@ -159,7 +206,13 @@ interface RawConsentRow {
   id: string;
   consent_choice: 'all' | 'essential' | 'custom';
   analytics_enabled: number;
+  marketing_enabled?: number | null;
+  videos_maps_enabled?: number | null;
   personalization_enabled: number;
+  language?: string | null;
+  notice_version?: string | null;
+  notice_hash?: string | null;
+  masked_ip?: string | null;
   preferred_property: string | null;
   device_type: string | null;
   viewport_width: number | null;
@@ -171,11 +224,24 @@ interface RawConsentRow {
 }
 
 function mapConsentRow(row: RawConsentRow): VisitorConsentRecord {
+  const language: ConsentLanguage = row.language === 'hi' ? 'hi' : 'en';
   return {
     id: row.id,
     consentChoice: row.consent_choice,
     analyticsEnabled: Boolean(row.analytics_enabled),
+    marketingEnabled:
+      row.marketing_enabled !== undefined && row.marketing_enabled !== null
+        ? Boolean(row.marketing_enabled)
+        : row.consent_choice === 'all',
+    videosMapsEnabled:
+      row.videos_maps_enabled !== undefined && row.videos_maps_enabled !== null
+        ? Boolean(row.videos_maps_enabled)
+        : row.consent_choice === 'all',
     personalizationEnabled: Boolean(row.personalization_enabled),
+    language,
+    noticeVersion: row.notice_version || CONSENT_NOTICE_VERSION,
+    noticeHash: row.notice_hash || computeNoticeHash(language),
+    maskedIp: row.masked_ip || '0.0.0.0',
     preferredProperty: row.preferred_property,
     deviceType: row.device_type,
     viewportWidth: row.viewport_width,
@@ -214,11 +280,14 @@ export async function getCloudflareDbInfo(): Promise<CloudflareDbInfo> {
       essentialOnly: 0,
       custom: 0,
       analyticsOptIn: 0,
+      marketingOptIn: 0,
+      videosMapsOptIn: 0,
       personalizationOptIn: 0,
       devices: {},
       preferredProperties: {},
     },
     recentConsents: [],
+    noticeHashes: getLiveNoticeHashes(),
     error,
   });
 
@@ -297,41 +366,33 @@ export async function getCloudflareDbInfo(): Promise<CloudflareDbInfo> {
     let essentialOnly = 0;
     let custom = 0;
     let analyticsOptIn = 0;
+    let marketingOptIn = 0;
+    let videosMapsOptIn = 0;
     let personalizationOptIn = 0;
     let recentConsents: VisitorConsentRecord[] = [];
 
     if (tables.includes('visitor_consent_events')) {
       const recentRes = await runD1Query<RawConsentRow>(
-        'SELECT * FROM visitor_consent_events ORDER BY created_at DESC LIMIT 25'
+        'SELECT * FROM visitor_consent_events ORDER BY created_at DESC LIMIT 100'
       );
       recentConsents = recentRes.rows.map(mapConsentRow);
 
-      const summaryRes = await runD1Query<{
-        consent_choice: 'all' | 'essential' | 'custom';
-        analytics_enabled: number;
-        personalization_enabled: number;
-        device_type: string | null;
-        preferred_property: string | null;
-        count: number;
-      }>(
-        'SELECT consent_choice, analytics_enabled, personalization_enabled, device_type, preferred_property, COUNT(*) as count FROM visitor_consent_events GROUP BY consent_choice, analytics_enabled, personalization_enabled, device_type, preferred_property'
-      );
+      for (const row of recentConsents) {
+        consentEventsCount += 1;
+        if (row.consentChoice === 'all') acceptAll += 1;
+        else if (row.consentChoice === 'essential') essentialOnly += 1;
+        else custom += 1;
 
-      for (const row of summaryRes.rows) {
-        const c = Number(row.count);
-        consentEventsCount += c;
-        if (row.consent_choice === 'all') acceptAll += c;
-        else if (row.consent_choice === 'essential') essentialOnly += c;
-        else custom += c;
-
-        if (row.analytics_enabled) analyticsOptIn += c;
-        if (row.personalization_enabled) personalizationOptIn += c;
-        if (row.device_type) {
-          devices[row.device_type] = (devices[row.device_type] ?? 0) + c;
+        if (row.analyticsEnabled) analyticsOptIn += 1;
+        if (row.marketingEnabled) marketingOptIn += 1;
+        if (row.videosMapsEnabled) videosMapsOptIn += 1;
+        if (row.personalizationEnabled) personalizationOptIn += 1;
+        if (row.deviceType) {
+          devices[row.deviceType] = (devices[row.deviceType] ?? 0) + 1;
         }
-        if (row.preferred_property) {
-          preferredProperties[row.preferred_property] =
-            (preferredProperties[row.preferred_property] ?? 0) + c;
+        if (row.preferredProperty) {
+          preferredProperties[row.preferredProperty] =
+            (preferredProperties[row.preferredProperty] ?? 0) + 1;
         }
       }
     }
@@ -353,11 +414,14 @@ export async function getCloudflareDbInfo(): Promise<CloudflareDbInfo> {
         essentialOnly,
         custom,
         analyticsOptIn,
+        marketingOptIn,
+        videosMapsOptIn,
         personalizationOptIn,
         devices,
         preferredProperties,
       },
       recentConsents,
+      noticeHashes: getLiveNoticeHashes(),
       error: null,
     };
   } catch (err) {

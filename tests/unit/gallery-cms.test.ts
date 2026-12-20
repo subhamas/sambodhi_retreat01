@@ -212,4 +212,128 @@ describe('Gallery CMS Foundation', () => {
     expect(dbPublic.gallery.length).toBeGreaterThan(0);
     expect(mockState.properties.dhanbad).toBeUndefined();
   });
+
+  it('synchronizes category management and deletion from admin CMS to public live API', async () => {
+    const { PUT } = await import('@/app/api/admin/content/route');
+    const { GET: getPublicLive } = await import('@/app/api/content/live/route');
+    mockSession = { username: 'editor', role: 'editor' };
+
+    // 1. Update categories for Dhanbad
+    const catRes = await PUT(
+      new Request('http://localhost/api/admin/content', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'save_gallery_zones',
+          slug: 'dhanbad',
+          zones: [
+            { id: 'rooms-suites', label: 'Rooms & Suites', order: 0 },
+            { id: 'dining', label: 'Restaurant & Dining', order: 1 },
+          ],
+        }),
+      })
+    );
+    expect(catRes.status).toBe(200);
+
+    // 2. Create and then delete a gallery image
+    const createRes = await PUT(
+      new Request('http://localhost/api/admin/content', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'save_gallery_image',
+          slug: 'dhanbad',
+          data: {
+            src: '/images/dhanbad/cafe.webp',
+            title: 'Temporary Cafe Shot',
+            alt: 'Temporary Cafe Shot',
+            category: 'dining',
+            zone: 'dining',
+            published: true,
+          },
+        }),
+      })
+    );
+    expect(createRes.status).toBe(200);
+    const createdJson = (await createRes.json()) as {
+      properties: Array<{
+        slug: string;
+        gallery: Array<{ id?: string; title?: string }>;
+      }>;
+    };
+    const dbCreated = createdJson.properties.find((p) => p.slug === 'dhanbad')!;
+    const temp = dbCreated.gallery.find((g) => g.title === 'Temporary Cafe Shot')!;
+    expect(temp?.id).toBeTruthy();
+
+    const delRes = await PUT(
+      new Request('http://localhost/api/admin/content', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'delete_gallery_image',
+          slug: 'dhanbad',
+          id: temp.id,
+        }),
+      })
+    );
+    expect(delRes.status).toBe(200);
+
+    const liveRes = (await getPublicLive()) as NextResponse;
+    const liveJson = (await liveRes.json()) as {
+      properties: Array<{
+        slug: string;
+        galleryZones?: Array<{ id: string; label: string }>;
+        gallery: Array<{ id?: string }>;
+      }>;
+    };
+    const dbPublic = liveJson.properties.find((p) => p.slug === 'dhanbad')!;
+    expect(dbPublic.galleryZones?.map((z) => z.id)).toEqual([
+      'rooms-suites',
+      'dining',
+    ]);
+    expect(dbPublic.gallery.some((g) => g.id === temp.id)).toBe(false);
+  });
+
+  it('persists and synchronizes dome and 3 horizontal strip placements independently per property', async () => {
+    const { PUT } = await import('@/app/api/admin/content/route');
+    const { GET: getPublicLive } = await import('@/app/api/content/live/route');
+    mockSession = { username: 'editor', role: 'editor' };
+
+    for (const placement of ['dome', 'strip-1', 'strip-2', 'strip-3'] as const) {
+      const res = await PUT(
+        new Request('http://localhost/api/admin/content', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'save_gallery_image',
+            slug: 'bodhgaya',
+            data: {
+              src: '/images/bodhgaya/hero-main.webp',
+              title: `Photo ${placement}`,
+              alt: `Photo ${placement}`,
+              placement,
+              published: true,
+            },
+          }),
+        })
+      );
+      expect(res.status).toBe(200);
+    }
+
+    const liveRes = (await getPublicLive()) as NextResponse;
+    const liveJson = (await liveRes.json()) as {
+      properties: Array<{
+        slug: string;
+        gallery: Array<{ title?: string; placement?: string }>;
+      }>;
+    };
+    const bgPublic = liveJson.properties.find((p) => p.slug === 'bodhgaya')!;
+    const dbPublic = liveJson.properties.find((p) => p.slug === 'dhanbad')!;
+
+    expect(bgPublic.gallery.some((g) => g.placement === 'dome')).toBe(true);
+    expect(bgPublic.gallery.some((g) => g.placement === 'strip-1')).toBe(true);
+    expect(bgPublic.gallery.some((g) => g.placement === 'strip-2')).toBe(true);
+    expect(bgPublic.gallery.some((g) => g.placement === 'strip-3')).toBe(true);
+    expect(dbPublic.gallery.every((g) => !g.placement)).toBe(true);
+  });
 });

@@ -54,6 +54,9 @@ const galleryImageItemSchema = z.object({
   zone: z.string().trim().max(80).optional(),
   order: z.number().int().min(0).optional(),
   published: z.boolean().optional(),
+  placement: z
+    .enum(['dome', 'strip-1', 'strip-2', 'strip-3', 'serpentine'])
+    .optional(),
   display3d: galleryDisplay3dSchema,
 });
 
@@ -362,6 +365,7 @@ export async function PUT(request: Request) {
       zone: g.zone || g.category || 'grounds',
       order: typeof g.order === 'number' ? g.order : idx,
       published: g.published !== false,
+      placement: g.placement,
       display3d: g.display3d,
     }));
 
@@ -385,6 +389,7 @@ export async function PUT(request: Request) {
             ? (currentGallery[existingIdx]!.order ?? existingIdx)
             : currentGallery.length,
       published: input.data.published !== false,
+      placement: input.data.placement,
       display3d: input.data.display3d,
     };
 
@@ -416,6 +421,7 @@ export async function PUT(request: Request) {
         zone: g.zone || g.category || 'grounds',
         order: idx,
         published: g.published !== false,
+        placement: g.placement,
         display3d: g.display3d,
       }));
     state.properties[input.slug] = {
@@ -438,6 +444,7 @@ export async function PUT(request: Request) {
       zone: g.zone || g.category || 'grounds',
       order: typeof g.order === 'number' ? g.order : idx,
       published: g.published !== false,
+      placement: g.placement,
       display3d: g.display3d,
     }));
 

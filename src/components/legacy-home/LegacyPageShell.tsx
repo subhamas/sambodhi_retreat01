@@ -148,7 +148,7 @@ export function LegacyPageShell({
               <h2>discover</h2>
               <ul>
                 <li>
-                  <Link href="/bodhgaya/gallery">photo gallery</Link>
+                  <Link href="/gallery">photo gallery</Link>
                 </li>
                 <li>
                   <Link href="/blog">stories from sambodhi</Link>

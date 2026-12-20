@@ -31,6 +31,13 @@ export interface GalleryZoneConfig {
   order: number;
 }
 
+export type GalleryPlacement =
+  | 'dome'
+  | 'strip-1'
+  | 'strip-2'
+  | 'strip-3'
+  | 'serpentine';
+
 export interface MediaAsset extends VerificationMetadata {
   id?: string;
   src: string;
@@ -43,6 +50,7 @@ export interface MediaAsset extends VerificationMetadata {
   zone?: string;
   order?: number;
   published?: boolean;
+  placement?: GalleryPlacement;
   display3d?: Gallery3DSettings;
   property?: PropertySlug | 'shared';
 }

@@ -14,6 +14,7 @@ const MAX_BYTES = 4 * 1024 * 1024; // 4 MB
 
 const ALLOWED_FOLDERS = new Set([
   'properties',
+  'gallery',
   'rooms',
   'dining',
   'menu',

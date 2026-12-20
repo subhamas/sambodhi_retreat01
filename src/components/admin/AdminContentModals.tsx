@@ -8,11 +8,13 @@ import type {
   BlogPostIndexItem,
   SocialLinksMap,
 } from '@/lib/cms-overrides';
+import { normalizeGalleryCategoryId } from '@/lib/gallery-categories';
 import type {
   DiningVenue,
   EventVenue,
   Experience,
   Gallery3DSettings,
+  GalleryPlacement,
   GalleryZoneConfig,
   Property,
   PropertySlug,
@@ -42,6 +44,7 @@ export type ContentModalState =
         zone?: string;
         order?: number;
         published?: boolean;
+        placement?: GalleryPlacement;
         display3d?: Gallery3DSettings;
       };
     }
@@ -220,7 +223,7 @@ function ImageUploadField({
   onChange,
 }: {
   label: string;
-  folder: 'properties' | 'rooms' | 'dining' | 'menu' | 'blog';
+  folder: 'properties' | 'gallery' | 'rooms' | 'dining' | 'menu' | 'blog';
   value: string;
   onChange: (nextUrl: string) => void;
 }) {
@@ -1869,6 +1872,7 @@ function GalleryImageEditForm({
     zone?: string;
     order?: number;
     published?: boolean;
+    placement?: GalleryPlacement;
     display3d?: Gallery3DSettings;
   };
   isSaving: boolean;
@@ -1879,27 +1883,20 @@ function GalleryImageEditForm({
   const [title, setTitle] = useState(image.title ?? image.alt);
   const [alt, setAlt] = useState(image.alt);
   const [description, setDescription] = useState(image.description ?? '');
-  const [category, setCategory] = useState(image.category || 'grounds');
-  const [zone, setZone] = useState(
-    image.zone || zones[0]?.id || image.category || 'grounds'
+  const [category, setCategory] = useState(() =>
+    normalizeGalleryCategoryId(image.category || image.zone, zones)
+  );
+  const [placement, setPlacement] = useState<'auto' | GalleryPlacement>(
+    image.placement === 'serpentine' ? 'strip-1' : (image.placement ?? 'auto')
   );
   const [published, setPublished] = useState(image.published !== false);
-  const [frameStyle, setFrameStyle] = useState<'large' | 'medium' | 'small'>(
-    image.display3d?.frameStyle ?? 'medium'
-  );
-  const [frameFinish, setFrameFinish] = useState<'bronze' | 'walnut' | 'matteBlack'>(
-    image.display3d?.frameFinish ?? 'bronze'
-  );
-  const [orientation, setOrientation] = useState<'landscape' | 'portrait'>(
-    image.display3d?.orientation ?? 'landscape'
-  );
-  const [featured, setFeatured] = useState(Boolean(image.display3d?.featured));
 
   const isEditing = Boolean(image.id);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!src.trim() || !alt.trim()) return;
+    const selectedCategory = category.trim() || zones[0]?.id || 'resort-architecture';
     await onSave({
       action: 'save_gallery_image',
       slug: propertySlug,
@@ -1910,16 +1907,11 @@ function GalleryImageEditForm({
         title: title.trim() || alt.trim(),
         description: description.trim() || undefined,
         alt: alt.trim(),
-        category: category.trim() || 'grounds',
-        zone: zone.trim() || 'grounds',
+        category: selectedCategory,
+        zone: selectedCategory,
         order: image.order,
         published,
-        display3d: {
-          frameStyle,
-          frameFinish,
-          orientation,
-          featured,
-        },
+        placement: placement === 'auto' ? undefined : placement,
       },
     });
   };
@@ -1927,25 +1919,25 @@ function GalleryImageEditForm({
   return (
     <form onSubmit={handleSubmit}>
       <ModalHeader
-        title={isEditing ? 'Edit Gallery Image' : 'Add Gallery Image'}
-        subtitle={`${propertyName} · Gallery & 3D Exhibition`}
+        title={isEditing ? 'Edit Gallery Photograph' : 'Add Gallery Photograph'}
+        subtitle={`${propertyName} · Photography Gallery`}
         onClose={onClose}
       />
       <ImageUploadField
-        label="Gallery Image"
-        folder="properties"
+        label="Photograph"
+        folder="gallery"
         value={src}
         onChange={setSrc}
       />
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
         <div className={styles.fieldGroup}>
-          <label className={styles.fieldLabel}>Title</label>
+          <label className={styles.fieldLabel}>Editorial Title</label>
           <input
             type="text"
             className={styles.input}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. Dusk over the Courtyard"
+            placeholder="e.g. Morning Light Over the Courtyard"
           />
         </div>
         <div className={styles.fieldGroup}>
@@ -1955,39 +1947,29 @@ function GalleryImageEditForm({
             className={styles.input}
             value={alt}
             onChange={(e) => setAlt(e.target.value)}
-            placeholder="Accessible description of the photo"
+            placeholder="Accessible description of the photograph"
             required
           />
         </div>
       </div>
       <div className={styles.fieldGroup}>
-        <label className={styles.fieldLabel}>Description</label>
+        <label className={styles.fieldLabel}>Editorial Caption / Description</label>
         <textarea
           rows={2}
           className={styles.input}
           style={{ resize: 'vertical' }}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="Short editorial caption shown in the 3D gallery viewer"
+          placeholder="Optional caption shown on the gallery card and lightbox viewer"
         />
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-        <div className={styles.fieldGroup}>
-          <label className={styles.fieldLabel}>Category</label>
-          <input
-            type="text"
-            className={styles.input}
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            placeholder="grounds, cottage, dining, pool"
-          />
-        </div>
-        <div className={styles.fieldGroup}>
-          <label className={styles.fieldLabel}>Exhibition Zone</label>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', alignItems: 'end', marginBottom: '1rem' }}>
+        <div className={styles.fieldGroup} style={{ marginBottom: 0 }}>
+          <label className={styles.fieldLabel}>Category (Internal)</label>
           <select
             className={styles.select}
-            value={zone}
-            onChange={(e) => setZone(e.target.value)}
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
           >
             {zones.map((z) => (
               <option key={z.id} value={z.id}>
@@ -1996,87 +1978,40 @@ function GalleryImageEditForm({
             ))}
           </select>
         </div>
+        <div className={styles.fieldGroup} style={{ marginBottom: 0 }}>
+          <label className={styles.fieldLabel}>Gallery Section</label>
+          <select
+            className={styles.select}
+            value={placement}
+            onChange={(e) =>
+              setPlacement(e.target.value as 'auto' | GalleryPlacement)
+            }
+          >
+            <option value="auto">Auto-Assign (by order)</option>
+            <option value="dome">Dome Gallery (9-Image Arch)</option>
+            <option value="strip-1">Horizontal Section 1 (Right → Left)</option>
+            <option value="strip-2">Horizontal Section 2 (Left → Right)</option>
+            <option value="strip-3">Horizontal Section 3 (Right → Left)</option>
+          </select>
+        </div>
       </div>
-
       <div
         style={{
-          padding: '0.75rem',
-          borderRadius: '10px',
+          padding: '0.62rem 0.85rem',
+          borderRadius: '8px',
           border: '1px solid rgba(18, 36, 30, 0.14)',
           background: 'rgba(242, 238, 232, 0.5)',
           marginBottom: '1rem',
         }}
       >
-        <div className={styles.fieldLabel} style={{ marginBottom: '0.5rem' }}>
-          3D Display Settings
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.6rem' }}>
-          <div>
-            <label className={styles.fieldLabel} style={{ fontSize: '0.7rem' }}>
-              Frame Size
-            </label>
-            <select
-              className={styles.select}
-              value={frameStyle}
-              onChange={(e) =>
-                setFrameStyle(e.target.value as 'large' | 'medium' | 'small')
-              }
-            >
-              <option value="large">Large</option>
-              <option value="medium">Medium</option>
-              <option value="small">Small</option>
-            </select>
-          </div>
-          <div>
-            <label className={styles.fieldLabel} style={{ fontSize: '0.7rem' }}>
-              Frame Finish
-            </label>
-            <select
-              className={styles.select}
-              value={frameFinish}
-              onChange={(e) =>
-                setFrameFinish(e.target.value as 'bronze' | 'walnut' | 'matteBlack')
-              }
-            >
-              <option value="bronze">Antique Bronze</option>
-              <option value="walnut">Walnut</option>
-              <option value="matteBlack">Matte Black</option>
-            </select>
-          </div>
-          <div>
-            <label className={styles.fieldLabel} style={{ fontSize: '0.7rem' }}>
-              Orientation
-            </label>
-            <select
-              className={styles.select}
-              value={orientation}
-              onChange={(e) =>
-                setOrientation(e.target.value as 'landscape' | 'portrait')
-              }
-            >
-              <option value="landscape">Landscape</option>
-              <option value="portrait">Portrait</option>
-            </select>
-          </div>
-        </div>
-        <div style={{ display: 'flex', gap: '1.25rem', marginTop: '0.65rem' }}>
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.84rem' }}>
-            <input
-              type="checkbox"
-              checked={featured}
-              onChange={(e) => setFeatured(e.target.checked)}
-            />
-            <span>Featured in 3D Hero</span>
-          </label>
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.84rem' }}>
-            <input
-              type="checkbox"
-              checked={published}
-              onChange={(e) => setPublished(e.target.checked)}
-            />
-            <span>Published (visible publicly)</span>
-          </label>
-        </div>
+        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.84rem', cursor: 'pointer' }}>
+          <input
+            type="checkbox"
+            checked={published}
+            onChange={(e) => setPublished(e.target.checked)}
+          />
+          <span>Published (visible on public gallery)</span>
+        </label>
       </div>
 
       <div className={styles.toolbar} style={{ marginBottom: 0 }}>
@@ -2089,7 +2024,7 @@ function GalleryImageEditForm({
           disabled={isSaving || !src.trim() || !alt.trim()}
         >
           <Save size={15} />
-          <span>{isSaving ? 'Saving…' : isEditing ? 'Save Changes' : 'Add Image'}</span>
+          <span>{isSaving ? 'Saving…' : isEditing ? 'Save Changes' : 'Add Photograph'}</span>
         </button>
       </div>
     </form>
