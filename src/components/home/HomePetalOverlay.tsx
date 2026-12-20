@@ -49,14 +49,14 @@ function createPetal(width: number, height: number, index: number, randomY: bool
   };
 }
 
-function drawPetal(ctx: CanvasRenderingContext2D, p: Petal) {
+function drawPetal(ctx: CanvasRenderingContext2D, p: Petal, allowBlur: boolean) {
   ctx.save();
   ctx.translate(p.x, p.y);
   ctx.rotate(p.angle);
   const scaleX = 0.55 + 0.45 * Math.cos(p.tiltPhase);
   ctx.scale(scaleX, 1);
 
-  if (p.blurred) {
+  if (allowBlur && p.blurred) {
     ctx.shadowColor = `rgba(${p.color}, ${p.opacity * 0.7})`;
     ctx.shadowBlur = 6;
   }
@@ -94,17 +94,19 @@ export function HomePetalOverlay() {
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let isMobile = width < 768;
+    let dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 2);
     let rafId = 0;
     let paused = document.hidden;
 
-    const getCount = (w: number) => (w < 900 ? 7 : 14);
+    const getCount = (w: number) => (w < 768 ? 5 : w < 900 ? 7 : 14);
     let petals: Petal[] = [];
 
     const resize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      isMobile = width < 768;
+      dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 2);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -120,13 +122,16 @@ export function HomePetalOverlay() {
     resize();
 
     let tick = 0;
+    let frameCount = 0;
     const frame = () => {
-      if (!paused) {
-        tick += 1;
+      frameCount += 1;
+      const shouldDraw = !paused && (!isMobile || frameCount % 2 === 0);
+      if (shouldDraw) {
+        tick += isMobile ? 2 : 1;
         ctx.clearRect(0, 0, width, height);
         for (let i = 0; i < petals.length; i += 1) {
           const p = petals[i]!;
-          p.y += p.speedY;
+          p.y += p.speedY * (isMobile ? 1.8 : 1);
           p.x += Math.sin(tick * p.driftFreq + p.driftPhase) * p.driftAmp;
           p.angle += p.spin;
           p.tiltPhase += p.tiltSpeed;
@@ -138,7 +143,7 @@ export function HomePetalOverlay() {
           } else if (p.x < -24) {
             p.x = width + 20;
           }
-          drawPetal(ctx, petals[i]!);
+          drawPetal(ctx, petals[i]!, !isMobile);
         }
       }
       rafId = window.requestAnimationFrame(frame);

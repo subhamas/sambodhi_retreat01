@@ -4,6 +4,7 @@ import {
   type AccommodationDisplayItem,
 } from '@/components/legacy-home/AccommodationsPageClient';
 import styles from '@/components/legacy-home/AccommodationsPage.module.css';
+import { getAmenityIcon } from '@/components/legacy-home/amenity-icons';
 import { EditorialPageShell } from '@/components/legacy-home/EditorialPageShell';
 import { LegacyBtnArrow } from '@/components/legacy-home/LegacyIcons';
 import { BODHGAYA_ROOMS } from '@/data/properties/bodhgaya-rooms';
@@ -92,9 +93,17 @@ export default function BodhgayaAccommodationsPage() {
             </div>
 
             <ul className={styles.amenitiesList}>
-              {STANDARD_AMENITIES.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
+              {STANDARD_AMENITIES.map((item) => {
+                const Icon = getAmenityIcon(item);
+                return (
+                  <li key={item}>
+                    <span className={styles.amenityIcon} aria-hidden="true">
+                      <Icon size={17} strokeWidth={1.65} />
+                    </span>
+                    <span>{item}</span>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         </div>

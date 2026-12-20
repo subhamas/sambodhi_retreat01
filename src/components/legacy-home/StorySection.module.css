@@ -1,355 +1,315 @@
-.section {
+.wrapper {
   position: relative;
-  background: linear-gradient(
-    180deg,
-    var(--color-bg, #f2eee8) 0%,
-    var(--color-surface, #faf9f5) 48%,
-    var(--color-bg, #f2eee8) 100%
-  );
-  color: var(--color-text-primary, #12241e);
-  padding: clamp(4rem, 8.5vw, 7.5rem) var(--gutter, clamp(1.25rem, 5vw, 4.5rem));
   overflow: hidden;
+  color: #12241e;
 }
 
-.container {
-  max-width: var(--container-max, 1360px);
-  margin: 0 auto;
+.coverImg {
+  object-fit: cover;
+  transition: transform 0.85s cubic-bezier(0.16, 1, 0.36, 1);
 }
 
-/* Top Eyebrow Bar (Tengile MalaMala inspired) */
-.eyebrowBar {
+/* ============================================================
+   Band 1: "WHERE time STOPS" inspired cream architectural band
+   ============================================================ */
+.bandOne {
+  background-color: #f2eee8;
+  padding: clamp(4.25rem, 8vw, 7rem) clamp(1.25rem, 6vw, 6rem);
+}
+
+.bandOneInner {
+  max-width: 1320px;
+  margin-inline: auto;
+}
+
+.topStamp {
   display: flex;
   align-items: center;
-  gap: clamp(0.85rem, 2vw, 1.5rem);
-  margin-bottom: clamp(2.5rem, 5.5vw, 4.5rem);
-}
-
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.625rem;
-  margin: 0;
+  justify-content: center;
+  gap: 0.6rem;
+  margin: 0 0 1.25rem;
   font-family: var(--font-sans, sans-serif);
-  font-size: var(--text-eyebrow, 0.72rem);
+  font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: var(--tracking-eyebrow, 0.18em);
+  letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--color-text-primary, #12241e);
-  white-space: nowrap;
+  color: #a98a4a;
 }
 
 .eyebrowDot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background-color: var(--color-accent, #a98a4a);
+  background-color: #a98a4a;
   flex-shrink: 0;
 }
 
-.eyebrowRule {
-  flex: 1;
-  height: 1px;
-  background-color: var(--color-border, rgba(18, 36, 30, 0.14));
+.scrubWord {
+  display: inline;
+  transition: opacity 0.08s linear;
 }
 
-.propertyStamp {
-  margin: 0;
-  font-family: var(--font-sans, sans-serif);
-  font-size: var(--text-eyebrow, 0.72rem);
-  font-weight: 500;
-  letter-spacing: 0.14em;
+.centeredHeading {
+  margin: 0 auto clamp(2rem, 4vw, 3.25rem);
+  text-align: center;
+  font-family: var(--font-display, Georgia, serif);
+  font-weight: 400;
+  line-height: 1.05;
+  color: #12241e;
+}
+
+.headingRoman {
+  font-size: clamp(2rem, 3.6vw, 3.25rem);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--color-text-secondary, #4e5c52);
-  white-space: nowrap;
+  font-weight: 400;
 }
 
-/* Asymmetric 2-Column Story Rows (Casa Momo inspired) */
-.row {
-  position: relative;
+.headingAccent {
+  font-size: clamp(2.35rem, 4.4vw, 3.9rem);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: #284b39;
+}
+
+.bandOneGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
-  gap: clamp(2.25rem, 6vw, 6.25rem);
+  grid-template-columns: 1fr;
+  gap: clamp(2rem, 4vw, 3.5rem);
   align-items: center;
 }
 
-.rowReversed {
-  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+.bandOneCopy {
+  order: 2;
+  max-width: 24rem;
+  margin-inline: auto;
 }
 
-.copyCol {
-  position: relative;
-  z-index: 2;
-  max-width: 36rem;
-}
-
-.mediaCol {
-  position: relative;
-  z-index: 2;
+.recessStage {
+  order: 1;
   display: flex;
   justify-content: center;
 }
 
-/* Subtle Architectural Watermark */
-.watermark {
-  display: block;
-  font-family: var(--font-display, Georgia, serif);
-  font-size: clamp(3rem, 7vw, 5.75rem);
-  font-weight: 400;
-  font-style: italic;
-  line-height: 0.9;
-  letter-spacing: -0.02em;
-  color: transparent;
-  -webkit-text-stroke: 1px rgba(18, 36, 30, 0.11);
-  margin-bottom: -0.55em;
-  user-select: none;
-  pointer-events: none;
+.bandOneSpacer {
+  display: none;
 }
 
-.rowEyebrow {
-  margin-bottom: 1rem;
+@media (min-width: 900px) {
+  .bandOneGrid {
+    grid-template-columns: 1fr auto 1fr;
+    gap: clamp(2rem, 4.5vw, 4.5rem);
+  }
+
+  .bandOneCopy {
+    order: unset;
+    max-width: 25rem;
+    margin-inline: 0;
+    justify-self: end;
+  }
+
+  .recessStage {
+    order: unset;
+  }
+
+  .bandOneSpacer {
+    display: block;
+  }
 }
 
-/* Editorial Display Heading */
-.heading {
-  position: relative;
-  margin: 0 0 clamp(1.1rem, 2.4vw, 1.75rem);
-  font-family: var(--font-display, Georgia, serif);
-  font-size: var(--text-section, clamp(2.15rem, 4.2vw, 3.5rem));
-  font-weight: 400;
-  line-height: var(--leading-display, 1.04);
-  letter-spacing: var(--tracking-display, -0.015em);
-  color: var(--color-text-primary, #12241e);
-}
-
-.headingLead {
-  display: inline;
-}
-
-.headingEm {
-  display: inline;
-  font-style: italic;
-  font-weight: 400;
-  color: var(--color-primary-hover, #284b39);
-}
-
-/* Editorial Lede & Body Copy */
 .lede {
-  margin: 0 0 1.25rem;
-  font-family: var(--font-display, Georgia, serif);
-  font-size: clamp(1.22rem, 1.7vw, 1.48rem);
+  margin: 0 0 1rem;
+  font-family: var(--font-display, var(--font-cormorant, Georgia, serif));
+  font-size: clamp(1.3rem, 1.85vw, 1.7rem);
   font-weight: 400;
-  line-height: 1.48;
-  color: var(--color-text-primary, #12241e);
+  line-height: 1.42;
+  color: #12241e;
 }
 
 .bodyGroup {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.85rem;
 }
 
 .body {
   margin: 0;
-  font-family: var(--font-sans, sans-serif);
-  font-size: var(--text-body, clamp(0.95rem, 1.1vw, 1.02rem));
+  font-family: var(--font-display, var(--font-cormorant, Georgia, serif));
+  font-size: clamp(1.12rem, 1.4vw, 1.32rem);
   font-weight: 400;
-  line-height: var(--leading-body, 1.68);
-  color: var(--color-text-secondary, #4e5c52);
+  line-height: 1.55;
+  letter-spacing: 0.01em;
+  color: #4e5c52;
 }
 
-/* Arch-Topped Photography Frame (Casa Momo signature) */
-.archFrame {
-  position: relative;
-  width: 100%;
-  max-width: 480px;
-  padding-top: 0.75rem;
-  padding-right: 0.75rem;
+/* 4-Layer Sculptural Recessed Architectural Frame */
+.recessOuter {
+  background-color: #f2eee8;
+  padding: clamp(1.15rem, 2.2vw, 2rem);
+  box-shadow: inset 0 4px 20px rgba(18, 36, 30, 0.14);
 }
 
-.archFrameAlt {
-  padding-top: 0.75rem;
-  padding-right: 0;
-  padding-left: 0.75rem;
+.recessMolding {
+  background-color: #faf9f5;
+  padding: clamp(0.7rem, 1.25vw, 1.15rem);
+  box-shadow: 0 4px 20px rgba(18, 36, 30, 0.15);
 }
 
-.archBackdrop,
-.archBackdropAlt {
-  position: absolute;
-  top: 0;
-  bottom: 0.75rem;
-  border-radius: 999px 999px var(--radius-card, 10px) var(--radius-card, 10px);
-  border: 1px solid rgba(169, 138, 74, 0.38);
-  background-color: var(--color-surface, #faf9f5);
-  pointer-events: none;
+.recessMat {
+  background-color: #f2eee8;
+  padding: clamp(0.65rem, 1.15vw, 1rem);
+  box-shadow: inset 0 4px 18px rgba(18, 36, 30, 0.14);
 }
 
-.archBackdrop {
-  left: 0.75rem;
-  right: 0;
-}
-
-.archBackdropAlt {
-  left: 0;
-  right: 0.75rem;
-  background-color: var(--color-bg, #f2eee8);
-}
-
-.archMedia {
+.recessWindow {
   position: relative;
   margin: 0;
-  aspect-ratio: 4 / 5;
-  width: 100%;
+  width: clamp(200px, 19vw, 280px);
+  aspect-ratio: 7 / 9;
+  border-radius: 0;
   overflow: hidden;
-  border-radius: 999px 999px var(--radius-card, 10px) var(--radius-card, 10px);
-  background: linear-gradient(145deg, var(--color-secondary, #cfd3bd), var(--color-primary, #17291e));
-  box-shadow: var(--shadow-card, 0 12px 32px -18px rgba(18, 36, 30, 0.22));
+  background-color: #17291e;
+  transition: border-radius 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.archImage {
-  object-fit: cover;
-  transition: transform 0.85s var(--ease-editorial, cubic-bezier(0.16, 1, 0.3, 1));
+.recessOuter:hover .recessWindow {
+  border-radius: 50%;
 }
 
-.archFrame:hover .archImage {
+.recessOuter:hover .coverImg {
   transform: scale(1.03);
 }
 
-/* Row Divider */
-.rowDivider {
-  width: 100%;
-  height: 1px;
-  margin: clamp(3.5rem, 8vw, 6.5rem) 0;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    var(--color-border, rgba(18, 36, 30, 0.14)) 18%,
-    var(--color-border, rgba(18, 36, 30, 0.14)) 82%,
-    transparent 100%
-  );
+/* ============================================================
+   Band 2: "A SANCTUARY OF quiet EASE" inspired 60/40 split
+   ============================================================ */
+.bandTwo {
+  display: grid;
+  grid-template-columns: 1fr;
+  background-color: #faf9f5;
 }
 
-/* Split-Box CTA Button [label] [->] (Tengile MalaMala inspired) */
-.ctaWrap {
-  margin-top: clamp(1.75rem, 3vw, 2.25rem);
+@media (min-width: 900px) {
+  .bandTwo {
+    grid-template-columns: 60% 40%;
+    align-items: stretch;
+  }
 }
 
-.splitCta {
-  display: inline-flex;
-  align-items: stretch;
-  text-decoration: none;
-  border: 1px solid var(--color-primary, #17291e);
-  background-color: var(--color-surface, #faf9f5);
-  color: var(--color-primary, #17291e);
-  border-radius: 2px;
-  overflow: hidden;
-  transition:
-    background-color 0.28s var(--ease-editorial, cubic-bezier(0.16, 1, 0.3, 1)),
-    color 0.28s var(--ease-editorial, cubic-bezier(0.16, 1, 0.3, 1)),
-    border-color 0.28s var(--ease-editorial, cubic-bezier(0.16, 1, 0.3, 1));
-}
-
-.splitCtaLabel {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.85rem 1.5rem;
-  font-family: var(--font-sans, sans-serif);
-  font-size: var(--text-button-sm, 0.8125rem);
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  line-height: 1;
-}
-
-.splitCtaIcon {
-  display: inline-flex;
+.bandTwoLeft {
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 3.1rem;
-  border-left: 1px solid rgba(23, 41, 30, 0.22);
-  background-color: rgba(207, 211, 189, 0.22);
-  transition:
-    background-color 0.28s var(--ease-editorial, cubic-bezier(0.16, 1, 0.3, 1)),
-    border-color 0.28s var(--ease-editorial, cubic-bezier(0.16, 1, 0.3, 1)),
-    color 0.28s var(--ease-editorial, cubic-bezier(0.16, 1, 0.3, 1));
+  text-align: center;
+  padding: clamp(3.5rem, 6vw, 5.5rem) clamp(1.5rem, 8vw, 7.5rem);
 }
 
-.splitCtaArrow {
-  width: 16px;
+.sanctuaryHeading {
+  margin: 0 0 clamp(1.5rem, 2.4vw, 2rem);
+  text-align: center;
+  font-family: var(--font-display, Georgia, serif);
+  font-weight: 400;
+  line-height: 1.08;
+  color: #12241e;
+}
+
+.landscapePhoto {
+  position: relative;
+  margin: 0 0 clamp(1.5rem, 2.5vw, 2.25rem);
+  width: 100%;
+  max-width: 34rem;
+  aspect-ratio: 8 / 5;
+  border-radius: 0;
+  overflow: hidden;
+  background-color: #17291e;
+  transition: border-radius 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.landscapePhoto:hover {
+  border-radius: 50%;
+}
+
+.landscapePhoto:hover .coverImg {
+  transform: scale(1.03);
+}
+
+.sanctuaryLede {
+  margin: 0 0 clamp(1.75rem, 3vw, 2.5rem);
+  max-width: 36rem;
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(1.45rem, 2.05vw, 1.85rem);
+  line-height: 1.38;
+  color: #12241e;
+}
+
+.sanctuaryBody {
+  margin: 0 0 clamp(1.75rem, 3vw, 2.5rem);
+  max-width: 36rem;
+  font-family: var(--font-sans, sans-serif);
+  font-size: clamp(1.04rem, 1.25vw, 1.18rem);
+  line-height: 1.68;
+  color: #4e5c52;
+}
+
+/* Geometric Architectural CTA Emblem Button */
+.emblemCta {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  text-decoration: none;
+  color: #12241e;
+  transition: transform 0.25s ease, color 0.25s ease;
+}
+
+.emblemCta:hover {
+  transform: translateY(-2px);
+  color: #284b39;
+}
+
+.emblemSvg {
+  width: clamp(58px, 5vw, 78px);
   height: auto;
-  transition: transform 0.28s var(--ease-editorial, cubic-bezier(0.16, 1, 0.3, 1));
 }
 
-.splitCta:hover {
-  background-color: var(--color-primary, #17291e);
-  color: var(--color-text-inverse, #faf9f5);
-  border-color: var(--color-primary, #17291e);
+.emblemLabel {
+  font-family: var(--font-sans, sans-serif);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-indent: 0.16em;
+  text-transform: uppercase;
 }
 
-.splitCta:hover .splitCtaIcon {
-  background-color: var(--color-primary-hover, #284b39);
-  border-left-color: rgba(250, 249, 245, 0.22);
-  color: var(--color-accent-light, #c6a667);
+.bandTwoRight {
+  display: none;
 }
 
-.splitCta:hover .splitCtaArrow {
-  transform: translateX(3px);
-}
-
-.splitCta:focus-visible {
-  outline: 2px solid var(--color-primary, #17291e);
-  outline-offset: 3px;
-}
-
-/* Responsive Layout */
-@media (max-width: 900px) {
-  .eyebrowBar {
-    flex-wrap: wrap;
-    gap: 0.65rem 1rem;
-    margin-bottom: 2rem;
+@media (min-width: 900px) {
+  .bandTwoRight {
+    display: block;
+    position: relative;
+    min-height: 100%;
   }
 
-  .propertyStamp {
+  .tallShowcase {
+    position: relative;
     width: 100%;
-    order: 3;
+    height: 100%;
+    min-height: clamp(540px, 58vw, 780px);
+    border-radius: 0;
+    overflow: hidden;
+    background-color: #17291e;
+    transition: border-radius 0.55s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .row,
-  .rowReversed {
-    grid-template-columns: 1fr;
-    gap: 2.25rem;
+  .bandTwoRight:hover .tallShowcase {
+    border-radius: 50%;
   }
 
-  .mediaCol {
-    order: 1;
-  }
-
-  .copyCol {
-    order: 2;
-    max-width: none;
-  }
-
-  .archFrame,
-  .archFrameAlt {
-    max-width: 420px;
-  }
-
-  .watermark {
-    font-size: clamp(2.4rem, 11vw, 3.6rem);
-    margin-bottom: -0.4em;
-  }
-}
-
-/* Reduced Motion */
-@media (prefers-reduced-motion: reduce) {
-  .archImage,
-  .splitCta,
-  .splitCtaIcon,
-  .splitCtaArrow {
-    transition: none;
-  }
-
-  .archFrame:hover .archImage,
-  .splitCta:hover .splitCtaArrow {
-    transform: none;
+  .bandTwoRight:hover .coverImg {
+    transform: scale(1.03);
   }
 }

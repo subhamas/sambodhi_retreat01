@@ -207,7 +207,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   ]);
   initialBookings = bookingsResult.bookings;
   const { properties, menuItems, blogPosts, socialLinks } =
-    applyOverridesToContent(cmsResult.state);
+    applyOverridesToContent(cmsResult.state, { includeUnpublished: true });
 
   const authStatus = getAdminAuthConfigStatus();
   const system: SystemConfigStatus = {

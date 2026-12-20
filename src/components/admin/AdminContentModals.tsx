@@ -12,6 +12,8 @@ import type {
   DiningVenue,
   EventVenue,
   Experience,
+  Gallery3DSettings,
+  GalleryZoneConfig,
   Property,
   PropertySlug,
   Room,
@@ -25,6 +27,24 @@ export type ContentModalState =
   | { type: 'dining_venue'; propertySlug: PropertySlug; venue: DiningVenue }
   | { type: 'event_venue'; propertySlug: PropertySlug; venue: EventVenue }
   | { type: 'experience'; propertySlug: PropertySlug; experience: Experience }
+  | {
+      type: 'gallery_image';
+      propertySlug: PropertySlug;
+      propertyName: string;
+      zones: GalleryZoneConfig[];
+      image: {
+        id?: string;
+        src: string;
+        title?: string;
+        description?: string;
+        alt: string;
+        category?: string;
+        zone?: string;
+        order?: number;
+        published?: boolean;
+        display3d?: Gallery3DSettings;
+      };
+    }
   | { type: 'menu_item'; index: number; item: LiveMenuItem }
   | { type: 'blog_post'; index: number; post: BlogPostIndexItem }
   | { type: 'social_links'; socialLinks: SocialLinksMap }
@@ -56,7 +76,9 @@ export function AdminContentModals({
       onClick={onClose}
     >
       <div
-        className={`${styles.modal} ${modal.type === 'blog_post' ? styles.modalWide : ''}`}
+        className={`${styles.modal} ${
+          modal.type === 'blog_post' || modal.type === 'property' ? styles.modalWide : ''
+        }`}
         data-lenis-prevent
         onClick={(e) => e.stopPropagation()}
       >
@@ -141,6 +163,19 @@ export function AdminContentModals({
             key={`experience-${modal.propertySlug}-${modal.experience.id}`}
             propertySlug={modal.propertySlug}
             experience={modal.experience}
+            isSaving={isSaving}
+            onClose={onClose}
+            onSave={onSave}
+          />
+        ) : null}
+
+        {modal.type === 'gallery_image' ? (
+          <GalleryImageEditForm
+            key={`gallery-${modal.propertySlug}-${modal.image.id ?? 'new'}`}
+            propertySlug={modal.propertySlug}
+            propertyName={modal.propertyName}
+            zones={modal.zones}
+            image={modal.image}
             isSaving={isSaving}
             onClose={onClose}
             onSave={onSave}
@@ -296,6 +331,20 @@ function PropertyEditForm({
   const [heroImageSrc, setHeroImageSrc] = useState(
     property.heroImages[0]?.src ?? ''
   );
+  const [gallery, setGallery] = useState(
+    property.gallery.map((g, idx) => ({
+      id: g.id,
+      src: g.src,
+      title: g.title || g.alt,
+      description: g.description || '',
+      alt: g.alt,
+      category: g.category || 'grounds',
+      zone: g.zone || g.category || 'grounds',
+      order: typeof g.order === 'number' ? g.order : idx,
+      published: g.published !== false,
+      display3d: g.display3d,
+    }))
+  );
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -317,6 +366,20 @@ function PropertyEditForm({
           .filter(Boolean),
         address,
         heroImageSrc,
+        gallery: gallery
+          .filter((g) => g.src.trim() && g.alt.trim())
+          .map((g, idx) => ({
+            id: g.id,
+            src: g.src.trim(),
+            title: g.title.trim() || g.alt.trim(),
+            description: g.description.trim() || undefined,
+            alt: g.alt.trim(),
+            category: g.category.trim() || 'grounds',
+            zone: g.zone.trim() || g.category.trim() || 'grounds',
+            order: idx,
+            published: g.published,
+            display3d: g.display3d,
+          })),
       },
     });
   };
@@ -395,6 +458,143 @@ function PropertyEditForm({
           onChange={(e) => setAddress(e.target.value)}
         />
       </div>
+
+      {/* Individual Property Gallery Editor */}
+      <div
+        style={{
+          marginTop: '0.5rem',
+          paddingTop: '1rem',
+          borderTop: '1px solid rgba(18, 36, 30, 0.14)',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '0.75rem',
+            marginBottom: '0.75rem',
+          }}
+        >
+          <div>
+            <div className={styles.fieldLabel} style={{ marginBottom: '0.15rem' }}>
+              Property Gallery ({gallery.length})
+            </div>
+            <div className={styles.cardDesc}>
+              Add, update, or remove images shown on /{property.slug}/gallery
+            </div>
+          </div>
+          <button
+            type="button"
+            className={`${styles.btn} ${styles.btnCompact}`}
+            onClick={() =>
+              setGallery((prev) => [
+                {
+                  id: undefined,
+                  src: '',
+                  title: '',
+                  description: '',
+                  alt: '',
+                  category: 'grounds',
+                  zone: 'grounds',
+                  order: 0,
+                  published: true,
+                  display3d: undefined,
+                },
+                ...prev,
+              ])
+            }
+          >
+            <Plus size={14} />
+            <span>Add Image</span>
+          </button>
+        </div>
+
+        <div style={{ display: 'grid', gap: '0.85rem' }}>
+          {gallery.map((item, idx) => (
+            <div
+              key={`prop-gallery-${idx}`}
+              style={{
+                padding: '0.85rem',
+                borderRadius: '10px',
+                border: '1px solid rgba(18, 36, 30, 0.14)',
+                background: 'rgba(242, 238, 232, 0.45)',
+                display: 'grid',
+                gap: '0.65rem',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.5rem',
+                }}
+              >
+                <span className={styles.fieldLabel} style={{ margin: 0 }}>
+                  Gallery Image #{idx + 1}
+                </span>
+                <button
+                  type="button"
+                  className={`${styles.btn} ${styles.btnCompact}`}
+                  style={{ color: '#991b1b' }}
+                  onClick={() =>
+                    setGallery((prev) => prev.filter((_, i) => i !== idx))
+                  }
+                  aria-label={`Delete gallery image ${idx + 1}`}
+                >
+                  <Trash2 size={13} />
+                  <span>Delete</span>
+                </button>
+              </div>
+              <ImageUploadField
+                label="Image Source"
+                folder="properties"
+                value={item.src}
+                onChange={(nextSrc) =>
+                  setGallery((prev) =>
+                    prev.map((g, i) => (i === idx ? { ...g, src: nextSrc } : g))
+                  )
+                }
+              />
+              <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '0.65rem' }}>
+                <div className={styles.fieldGroup} style={{ marginBottom: 0 }}>
+                  <label className={styles.fieldLabel}>Caption / Alt Text</label>
+                  <input
+                    className={styles.input}
+                    value={item.alt}
+                    placeholder="e.g. Garden pathway at dusk"
+                    onChange={(e) =>
+                      setGallery((prev) =>
+                        prev.map((g, i) =>
+                          i === idx ? { ...g, alt: e.target.value } : g
+                        )
+                      )
+                    }
+                    required
+                  />
+                </div>
+                <div className={styles.fieldGroup} style={{ marginBottom: 0 }}>
+                  <label className={styles.fieldLabel}>Category</label>
+                  <input
+                    className={styles.input}
+                    value={item.category}
+                    placeholder="grounds"
+                    onChange={(e) =>
+                      setGallery((prev) =>
+                        prev.map((g, i) =>
+                          i === idx ? { ...g, category: e.target.value } : g
+                        )
+                      )
+                    }
+                  />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
       <div className={styles.toolbar} style={{ marginBottom: 0 }}>
         <button type="button" className={styles.btn} onClick={onClose}>
           Cancel
@@ -1641,6 +1841,255 @@ function ExperienceEditForm({
         >
           <Save size={15} />
           <span>{isSaving ? 'Saving…' : 'Save Experience'}</span>
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function GalleryImageEditForm({
+  propertySlug,
+  propertyName,
+  zones,
+  image,
+  isSaving,
+  onClose,
+  onSave,
+}: {
+  propertySlug: PropertySlug;
+  propertyName: string;
+  zones: GalleryZoneConfig[];
+  image: {
+    id?: string;
+    src: string;
+    title?: string;
+    description?: string;
+    alt: string;
+    category?: string;
+    zone?: string;
+    order?: number;
+    published?: boolean;
+    display3d?: Gallery3DSettings;
+  };
+  isSaving: boolean;
+  onClose: () => void;
+  onSave: (payload: Record<string, unknown>) => Promise<void>;
+}) {
+  const [src, setSrc] = useState(image.src);
+  const [title, setTitle] = useState(image.title ?? image.alt);
+  const [alt, setAlt] = useState(image.alt);
+  const [description, setDescription] = useState(image.description ?? '');
+  const [category, setCategory] = useState(image.category || 'grounds');
+  const [zone, setZone] = useState(
+    image.zone || zones[0]?.id || image.category || 'grounds'
+  );
+  const [published, setPublished] = useState(image.published !== false);
+  const [frameStyle, setFrameStyle] = useState<'large' | 'medium' | 'small'>(
+    image.display3d?.frameStyle ?? 'medium'
+  );
+  const [frameFinish, setFrameFinish] = useState<'bronze' | 'walnut' | 'matteBlack'>(
+    image.display3d?.frameFinish ?? 'bronze'
+  );
+  const [orientation, setOrientation] = useState<'landscape' | 'portrait'>(
+    image.display3d?.orientation ?? 'landscape'
+  );
+  const [featured, setFeatured] = useState(Boolean(image.display3d?.featured));
+
+  const isEditing = Boolean(image.id);
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!src.trim() || !alt.trim()) return;
+    await onSave({
+      action: 'save_gallery_image',
+      slug: propertySlug,
+      id: image.id,
+      data: {
+        id: image.id,
+        src: src.trim(),
+        title: title.trim() || alt.trim(),
+        description: description.trim() || undefined,
+        alt: alt.trim(),
+        category: category.trim() || 'grounds',
+        zone: zone.trim() || 'grounds',
+        order: image.order,
+        published,
+        display3d: {
+          frameStyle,
+          frameFinish,
+          orientation,
+          featured,
+        },
+      },
+    });
+  };
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <ModalHeader
+        title={isEditing ? 'Edit Gallery Image' : 'Add Gallery Image'}
+        subtitle={`${propertyName} · Gallery & 3D Exhibition`}
+        onClose={onClose}
+      />
+      <ImageUploadField
+        label="Gallery Image"
+        folder="properties"
+        value={src}
+        onChange={setSrc}
+      />
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+        <div className={styles.fieldGroup}>
+          <label className={styles.fieldLabel}>Title</label>
+          <input
+            type="text"
+            className={styles.input}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="e.g. Dusk over the Courtyard"
+          />
+        </div>
+        <div className={styles.fieldGroup}>
+          <label className={styles.fieldLabel}>Alt Text</label>
+          <input
+            type="text"
+            className={styles.input}
+            value={alt}
+            onChange={(e) => setAlt(e.target.value)}
+            placeholder="Accessible description of the photo"
+            required
+          />
+        </div>
+      </div>
+      <div className={styles.fieldGroup}>
+        <label className={styles.fieldLabel}>Description</label>
+        <textarea
+          rows={2}
+          className={styles.input}
+          style={{ resize: 'vertical' }}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="Short editorial caption shown in the 3D gallery viewer"
+        />
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+        <div className={styles.fieldGroup}>
+          <label className={styles.fieldLabel}>Category</label>
+          <input
+            type="text"
+            className={styles.input}
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            placeholder="grounds, cottage, dining, pool"
+          />
+        </div>
+        <div className={styles.fieldGroup}>
+          <label className={styles.fieldLabel}>Exhibition Zone</label>
+          <select
+            className={styles.select}
+            value={zone}
+            onChange={(e) => setZone(e.target.value)}
+          >
+            {zones.map((z) => (
+              <option key={z.id} value={z.id}>
+                {z.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div
+        style={{
+          padding: '0.75rem',
+          borderRadius: '10px',
+          border: '1px solid rgba(18, 36, 30, 0.14)',
+          background: 'rgba(242, 238, 232, 0.5)',
+          marginBottom: '1rem',
+        }}
+      >
+        <div className={styles.fieldLabel} style={{ marginBottom: '0.5rem' }}>
+          3D Display Settings
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.6rem' }}>
+          <div>
+            <label className={styles.fieldLabel} style={{ fontSize: '0.7rem' }}>
+              Frame Size
+            </label>
+            <select
+              className={styles.select}
+              value={frameStyle}
+              onChange={(e) =>
+                setFrameStyle(e.target.value as 'large' | 'medium' | 'small')
+              }
+            >
+              <option value="large">Large</option>
+              <option value="medium">Medium</option>
+              <option value="small">Small</option>
+            </select>
+          </div>
+          <div>
+            <label className={styles.fieldLabel} style={{ fontSize: '0.7rem' }}>
+              Frame Finish
+            </label>
+            <select
+              className={styles.select}
+              value={frameFinish}
+              onChange={(e) =>
+                setFrameFinish(e.target.value as 'bronze' | 'walnut' | 'matteBlack')
+              }
+            >
+              <option value="bronze">Antique Bronze</option>
+              <option value="walnut">Walnut</option>
+              <option value="matteBlack">Matte Black</option>
+            </select>
+          </div>
+          <div>
+            <label className={styles.fieldLabel} style={{ fontSize: '0.7rem' }}>
+              Orientation
+            </label>
+            <select
+              className={styles.select}
+              value={orientation}
+              onChange={(e) =>
+                setOrientation(e.target.value as 'landscape' | 'portrait')
+              }
+            >
+              <option value="landscape">Landscape</option>
+              <option value="portrait">Portrait</option>
+            </select>
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: '1.25rem', marginTop: '0.65rem' }}>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.84rem' }}>
+            <input
+              type="checkbox"
+              checked={featured}
+              onChange={(e) => setFeatured(e.target.checked)}
+            />
+            <span>Featured in 3D Hero</span>
+          </label>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.84rem' }}>
+            <input
+              type="checkbox"
+              checked={published}
+              onChange={(e) => setPublished(e.target.checked)}
+            />
+            <span>Published (visible publicly)</span>
+          </label>
+        </div>
+      </div>
+
+      <div className={styles.toolbar} style={{ marginBottom: 0 }}>
+        <button type="button" className={styles.btn} onClick={onClose}>
+          Cancel
+        </button>
+        <button
+          type="submit"
+          className={`${styles.btn} ${styles.btnPrimary}`}
+          disabled={isSaving || !src.trim() || !alt.trim()}
+        >
+          <Save size={15} />
+          <span>{isSaving ? 'Saving…' : isEditing ? 'Save Changes' : 'Add Image'}</span>
         </button>
       </div>
     </form>

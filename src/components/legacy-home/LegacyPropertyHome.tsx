@@ -20,6 +20,7 @@ import {
   LegacyRouteIcon,
 } from './LegacyIcons';
 import styles from './LegacyPropertyHome.module.css';
+import { PropertyImageInterlude } from './PropertyImageInterlude';
 import { StorySection } from './StorySection';
 import { VenuesSection } from './VenuesSection';
 import { VillasSection } from './VillasSection';
@@ -239,6 +240,20 @@ export function LegacyPropertyHome({
 
         {/* 3. Discover Luxury Amenities */}
         <AmenitiesSection amenities={config.amenities} />
+
+        {/* 3b. Full-bleed Parallax Image Depth Interlude */}
+        <PropertyImageInterlude
+          src={
+            config.slug === 'dhanbad'
+              ? '/images/dhanbad/aerial.webp'
+              : '/images/bodhgaya/interlude-igloo-pool.webp'
+          }
+          alt={
+            config.slug === 'dhanbad'
+              ? 'Aerial view of Sambodhi Retreat Dhanbad estate grounds'
+              : 'Aerial view of the circular swimming pool and white igloo cottages at Sambodhi Retreat Bodhgaya'
+          }
+        />
 
         {/* 4. Suites & Villas */}
         <VillasSection villas={config.villas} />

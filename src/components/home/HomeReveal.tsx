@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
-import { getGsapPlugins, prefersReducedMotion } from './gsapHome';
+import { getGsapPlugins, isMobileViewport, prefersReducedMotion } from './gsapHome';
 
 export type HomeRevealVariant =
   | 'fade-up'
@@ -32,8 +32,8 @@ export function HomeReveal({
     }
 
     const { gsap, SplitText } = getGsapPlugins();
-    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-    const travel = isMobile ? 14 : 24;
+    const isMobile = isMobileViewport();
+    const travel = isMobile ? 12 : 24;
     let split: ReturnType<typeof SplitText.create> | undefined;
 
     const ctx = gsap.context(() => {
@@ -90,7 +90,7 @@ export function HomeReveal({
           opacity: 0,
           scale: isMobile ? 1.01 : 1.03,
           y: isMobile ? 12 : 18,
-          duration: isMobile ? 0.75 : 0.95,
+          duration: isMobile ? 0.72 : 0.95,
           delay,
           ease: 'power3.out',
           clearProps: 'transform,opacity',

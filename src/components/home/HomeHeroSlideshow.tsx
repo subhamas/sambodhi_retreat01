@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
+import { ArrowDown, ArrowRight } from 'lucide-react';
 import { getGsapPlugins, prefersReducedMotion } from './gsapHome';
 import styles from './HomeHeroSlideshow.module.css';
 
@@ -30,31 +31,48 @@ const HERO_SLIDES: HeroSlide[] = [
   },
 ];
 
+const HERO_WORDMARK = 'SAMBODHI RETREAT';
 const SLIDE_INTERVAL_MS = 6500;
 
+// Deterministic per-character fall physics matching cafetroebel.estrela.studio letter-fall.
+const CHAR_FALL_PARAMS = HERO_WORDMARK.split('').map((_, i) => ({
+  y: 130 + ((i * 53) % 140),
+  x: ((i * 37) % 36) - 18,
+  rotation: ((i * 29) % 44) - 22,
+  delayWeight: ((i * 17) % 10) * 0.03,
+}));
+
 export function HomeHeroSlideshow() {
+  const pinRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const slideRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const titleRef = useRef<HTMLHeadingElement>(null);
+  const midRef = useRef<HTMLDivElement>(null);
+  const metaRef = useRef<HTMLParagraphElement>(null);
   const descRef = useRef<HTMLParagraphElement>(null);
   const ctaRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const charRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const scrollCueRef = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {
     const heroEl = heroRef.current;
-    if (!heroEl || prefersReducedMotion()) return;
+    const pinEl = pinRef.current;
+    if (!heroEl || !pinEl || prefersReducedMotion()) return;
 
-    const { gsap, SplitText } = getGsapPlugins();
+    const { gsap } = getGsapPlugins();
     let currentIndex = 0;
     let intervalId: number | undefined;
-    let titleSplit: ReturnType<typeof SplitText.create> | undefined;
+    let playIntro: (() => void) | undefined;
 
     const ctx = gsap.context(() => {
       const slides = slideRefs.current.filter(
         (node): node is HTMLDivElement => node !== null
       );
+      const chars = charRefs.current.filter(
+        (node): node is HTMLSpanElement => node !== null
+      );
 
-      // Initialize slide layers: first visible, rest hidden
       slides.forEach((slide, index) => {
         gsap.set(slide, {
           opacity: index === 0 ? 1 : 0,
@@ -63,7 +81,6 @@ export function HomeHeroSlideshow() {
         });
       });
 
-      // A. Background cinematic entrance + gentle zoom
       if (stageRef.current) {
         gsap.from(stageRef.current, {
           opacity: 0.72,
@@ -81,60 +98,113 @@ export function HomeHeroSlideshow() {
         });
       }
 
-      // C, D, E. Staggered hero typography (SplitText masked reveal) & CTA entrance
-      const tl = gsap.timeline({ delay: 0.15 });
+      // Entrance animation (waits for LoadingCurtain to finish and unmount)
+      const introTl = gsap.timeline({ paused: true });
 
-      if (titleRef.current) {
-        titleSplit = SplitText.create(titleRef.current, {
-          type: 'lines,words',
-          mask: 'lines',
-          tag: 'span',
-          aria: 'none',
-        });
-
-        tl.from(titleSplit.words, {
-          yPercent: 105,
+      if (chars.length > 0) {
+        introTl.from(chars, {
+          yPercent: 110,
           opacity: 0,
-          duration: 0.95,
-          stagger: 0.08,
+          duration: 0.9,
+          stagger: 0.028,
           ease: 'power3.out',
           clearProps: 'transform,opacity',
-          onComplete: () => {
-            titleSplit?.revert();
-          },
         });
       }
 
-      if (descRef.current) {
-        tl.from(
-          descRef.current,
+      const midTargets = [metaRef.current, descRef.current, ctaRef.current].filter(
+        (node): node is HTMLParagraphElement | HTMLDivElement => node !== null
+      );
+      if (midTargets.length > 0) {
+        introTl.from(
+          midTargets,
           {
             opacity: 0,
-            y: 18,
+            y: 16,
             duration: 0.8,
+            stagger: 0.08,
             ease: 'power3.out',
             clearProps: 'transform,opacity',
           },
-          '-=0.45'
+          '-=0.55'
         );
       }
 
-      if (ctaRef.current) {
-        tl.from(
-          ctaRef.current,
+      playIntro = () => {
+        introTl.play();
+      };
+
+      if (document.documentElement.dataset.curtainDone === 'true') {
+        playIntro();
+      } else {
+        window.addEventListener('sambodhi:curtain-done', playIntro, { once: true });
+      }
+
+      // Scroll-driven letter-fall + background soften (cafetroebel.estrela.studio reference)
+      const scrollTl = gsap.timeline({
+        scrollTrigger: {
+          trigger: pinEl,
+          start: 'top top',
+          end: 'bottom top',
+          scrub: 0.55,
+        },
+      });
+
+      chars.forEach((charEl, idx) => {
+        const params = CHAR_FALL_PARAMS[idx] ?? { y: 160, x: 0, rotation: 10, delayWeight: 0 };
+        scrollTl.to(
+          charEl,
+          {
+            y: params.y,
+            x: params.x,
+            rotation: params.rotation,
+            opacity: 0,
+            ease: 'power2.in',
+            duration: 0.65,
+          },
+          params.delayWeight
+        );
+      });
+
+      if (midRef.current) {
+        scrollTl.to(
+          midRef.current,
+          {
+            opacity: 0,
+            y: -24,
+            duration: 0.45,
+            ease: 'power1.out',
+          },
+          0
+        );
+      }
+
+      if (scrollCueRef.current) {
+        scrollTl.to(
+          scrollCueRef.current,
           {
             opacity: 0,
             y: 12,
-            scale: 0.96,
-            duration: 0.75,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity',
+            duration: 0.25,
+            ease: 'power1.out',
           },
-          '-=0.45'
+          0
         );
       }
 
-      // Background slideshow crossfade + slow Ken Burns zoom (text/logo/CTA stay stable)
+      if (stageRef.current) {
+        scrollTl.to(
+          stageRef.current,
+          {
+            scale: 1.08,
+            filter: 'blur(5px)',
+            duration: 1,
+            ease: 'none',
+          },
+          0
+        );
+      }
+
       if (slides.length > 1) {
         intervalId = window.setInterval(() => {
           const prevIndex = currentIndex;
@@ -171,60 +241,128 @@ export function HomeHeroSlideshow() {
           });
         }, SLIDE_INTERVAL_MS);
       }
-    }, heroRef);
+    }, pinRef);
 
     return () => {
       if (intervalId !== undefined) {
         window.clearInterval(intervalId);
       }
-      titleSplit?.revert();
+      if (playIntro) {
+        window.removeEventListener('sambodhi:curtain-done', playIntro);
+      }
       ctx.revert();
     };
   }, []);
 
   return (
-    <section ref={heroRef} className={styles.hero} aria-label="Sambodhi Retreat">
-      <div ref={stageRef} className={styles.stage} aria-hidden="true">
-        {HERO_SLIDES.map((slide, index) => (
-          <div
-            key={slide.src}
-            ref={(el) => {
-              slideRefs.current[index] = el;
-            }}
-            className={styles.slide}
-            style={{ opacity: index === 0 ? 1 : 0 }}
-          >
-            <Image
-              src={slide.src}
-              alt={slide.alt}
-              fill
-              priority={index === 0}
-              sizes="100vw"
-              className={styles.image}
-            />
-          </div>
-        ))}
-      </div>
-
-      <div className={styles.scrim} aria-hidden="true" />
-
-      <div className={styles.contentWrap}>
-        <p ref={descRef} className={styles.description}>
-          Discover a peaceful retreat where nature, comfort and meaningful
-          experiences come together.
-        </p>
-
-        <h1 ref={titleRef} className={styles.title}>
-          <span className={styles.titleLine}>Escape Into</span>{' '}
-          <span className={styles.titleLine}>Tranquility</span>
-        </h1>
-
-        <div ref={ctaRef} className={styles.actions}>
-          <Link href="#discover" className={styles.outlineCta}>
-            Explore the Retreat
-          </Link>
+    <div ref={pinRef} className={styles.heroPin}>
+      <section ref={heroRef} className={styles.hero} aria-label="Sambodhi Retreat">
+        <div ref={stageRef} className={styles.stage} aria-hidden="true">
+          {HERO_SLIDES.map((slide, index) => (
+            <div
+              key={slide.src}
+              ref={(el) => {
+                slideRefs.current[index] = el;
+              }}
+              className={styles.slide}
+              style={{ opacity: index === 0 ? 1 : 0 }}
+            >
+              <Image
+                src={slide.src}
+                alt={slide.alt}
+                fill
+                priority={index === 0}
+                sizes="100vw"
+                className={styles.image}
+              />
+            </div>
+          ))}
         </div>
-      </div>
-    </section>
+
+        <div className={styles.scrim} aria-hidden="true" />
+
+        <div className={styles.contentWrap}>
+          {/* Editorial mid-hero strip matching cafetroebel.estrela.studio */}
+          <div ref={midRef} className={styles.heroMid}>
+            <p ref={metaRef} className={styles.metaNote}>
+              <span>Sanctuary stays</span>
+              <span>Bodhgaya &amp; Dhanbad</span>
+            </p>
+
+            <p ref={descRef} className={styles.description}>
+              Discover a peaceful retreat where nature, comfort and meaningful
+              experiences come together.
+            </p>
+
+            <div ref={ctaRef} className={styles.actions}>
+              <Link href="#discover" className={styles.editorialLink}>
+                <span>Explore the Retreat</span>
+                <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+
+          {/* Monumental bottom wordmark with per-character scroll-fall spans */}
+          <h1 ref={titleRef} className={styles.title} aria-label="Sambodhi Retreat">
+            {(() => {
+              let globalIdx = 0;
+              return HERO_WORDMARK.split(' ').map((word, wordIdx, words) => {
+                const wordChars = word.split('').map((char) => {
+                  const idx = globalIdx;
+                  globalIdx += 1;
+                  return (
+                    <span
+                      key={`${char}-${idx}`}
+                      ref={(el) => {
+                        charRefs.current[idx] = el;
+                      }}
+                      className={styles.titleChar}
+                      aria-hidden="true"
+                    >
+                      {char}
+                    </span>
+                  );
+                });
+
+                let spaceNode = null;
+                if (wordIdx < words.length - 1) {
+                  const spaceIdx = globalIdx;
+                  globalIdx += 1;
+                  spaceNode = (
+                    <span
+                      key={`space-${spaceIdx}`}
+                      ref={(el) => {
+                        charRefs.current[spaceIdx] = el;
+                      }}
+                      className={styles.titleSpace}
+                      aria-hidden="true"
+                    >
+                      {'\u00A0'}
+                    </span>
+                  );
+                }
+
+                return (
+                  <span key={`${word}-${wordIdx}`} className={styles.titleWordWrap}>
+                    <span className={styles.titleWord}>{wordChars}</span>
+                    {spaceNode}
+                  </span>
+                );
+              });
+            })()}
+          </h1>
+        </div>
+
+        <a
+          ref={scrollCueRef}
+          href="#discover"
+          className={styles.scrollCue}
+          aria-label="Scroll to discover"
+        >
+          <span>Scroll</span>
+          <ArrowDown size={15} strokeWidth={1.6} aria-hidden="true" />
+        </a>
+      </section>
+    </div>
   );
 }
