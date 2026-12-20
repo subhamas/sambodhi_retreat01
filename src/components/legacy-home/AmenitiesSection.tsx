@@ -44,7 +44,9 @@ export function AmenitiesSection({
 
     const mm = gsap.matchMedia();
 
-    mm.add('(min-width: 768px)', () => {
+    mm.add(
+      '(min-width: 768px) and (prefers-reduced-motion: no-preference)',
+      () => {
         const ctx = gsap.context(() => {
           const imageEls = imageRefs.current.filter(Boolean) as HTMLDivElement[];
           const textEls = textRefs.current.filter(Boolean) as HTMLDivElement[];
@@ -124,7 +126,9 @@ export function AmenitiesSection({
       }
     );
 
-    mm.add('(max-width: 767px)', () => {
+    mm.add(
+      '(max-width: 767px) and (prefers-reduced-motion: no-preference)',
+      () => {
         const ctx = gsap.context(() => {
           const itemEls = itemRefs.current.filter(Boolean) as HTMLElement[];
           itemEls.forEach((el) => {
@@ -207,7 +211,6 @@ export function AmenitiesSection({
           {slides.map((slide, idx) => (
             <article
               key={slide.id}
-              data-amenity-index={idx}
               ref={(el) => {
                 itemRefs.current[idx] = el;
               }}

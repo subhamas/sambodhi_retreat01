@@ -8,7 +8,7 @@ describe('Batch 7.1 Homepage Redesign (/)', () => {
   it('renders single H1, Our Story, and both Destination panels', () => {
     render(<HomePage />);
     expect(
-      screen.getByRole('heading', { level: 1, name: /Sambodhi Retreat/i })
+      screen.getByRole('heading', { level: 1, name: /Escape Into\s*Tranquility/i })
     ).toBeInTheDocument();
     expect(
       screen.getByText(

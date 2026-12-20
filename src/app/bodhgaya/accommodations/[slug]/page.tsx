@@ -1,48 +1,18 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowDown, ArrowLeft } from 'lucide-react';
-import { CustomCursor } from '@/components/legacy-home/CustomCursor';
-import { LegacyBtnArrow } from '@/components/legacy-home/LegacyIcons';
+import { EditorialPageShell } from '@/components/legacy-home/EditorialPageShell';
+import { LegacyBtnArrow, LegacyLongArrow } from '@/components/legacy-home/LegacyIcons';
 import { BODHGAYA_ROOMS } from '@/data/properties/bodhgaya-rooms';
 import { SITE_URL } from '@/lib/constants';
 import { buildMetadata } from '@/lib/seo';
-import { OtherRoomsCarousel, type RelatedRoomCardItem } from './OtherRoomsCarousel';
-import { RoomAccordions, type RoomAccordionSection } from './RoomAccordions';
-import { RoomGalleryMarquee, type GalleryMarqueeItem } from './RoomGalleryMarquee';
 import styles from './RoomDetailPage.module.css';
 
 interface RoomDetailPageProps {
   params: Promise<{ slug: string }>;
 }
 
-const SHARED_ROOM_GALLERY: GalleryMarqueeItem[] = [
-  {
-    src: '/images/bodhgaya/hero-main.webp',
-    alt: 'Sambodhi Retreat Bodhgaya courtyard and gardens',
-    orientation: 'landscape',
-  },
-  {
-    src: '/images/shared/story-grounds-1.webp',
-    alt: 'Tree-lined pathway at Sambodhi Retreat Bodhgaya',
-    orientation: 'portrait',
-  },
-  {
-    src: '/images/bodhgaya/destination.webp',
-    alt: 'Sambodhi Retreat Bodhgaya illuminated at dusk',
-    orientation: 'landscape',
-  },
-  {
-    src: '/images/bodhgaya/gallery/buddha.webp',
-    alt: 'Sacred Buddha sculpture in peaceful retreat surroundings',
-    orientation: 'portrait',
-  },
-  {
-    src: '/images/bodhgaya/gallery/nature.webp',
-    alt: 'Lush green grounds at Sambodhi Retreat Bodhgaya',
-    orientation: 'landscape',
-  },
-];
+const CURVE_TOP_PATH = 'M0,150 H1440 V28 C1230,22 1040,16 760,40 C480,64 300,150 0,150 Z';
 
 export function generateStaticParams() {
   return BODHGAYA_ROOMS.map((room) => ({ slug: room.slug }));
@@ -69,61 +39,8 @@ export default async function BodhgayaRoomDetailPage({ params }: RoomDetailPageP
     notFound();
   }
 
-  const cover = room.images[0] ?? {
-    src: '/images/legacy/accommandation.webp',
-    alt: room.name,
-  };
-  const secondaryImage = room.images[1] ?? SHARED_ROOM_GALLERY[0]!;
-
-  const otherRooms: RelatedRoomCardItem[] = BODHGAYA_ROOMS.filter(
-    (r) => r.slug !== room.slug
-  ).map((item) => ({
-    id: item.id,
-    slug: item.slug,
-    name: item.name,
-    category: item.category,
-    capacityLabel: item.capacityLabel,
-    summary: item.summary,
-    priceDisplay: item.price.displayText,
-    imageSrc: item.images[0]?.src,
-    imageAlt: item.images[0]?.alt,
-  }));
-
-  const accordionSections: RoomAccordionSection[] = [
-    {
-      id: 'spaces',
-      title: 'Spaces & Tariff',
-      items: [
-        `Starting Tariff: ${room.price.displayText}${room.price.amount ? ' / night' : ''}`,
-        `Occupancy: ${room.capacityLabel}`,
-        ...(room.bedType ? [`Bed Configuration: ${room.bedType}`] : []),
-        'Estate Location: Hathiyar, Bodhgaya',
-      ],
-    },
-    {
-      id: 'services',
-      title: 'Services & Comforts',
-      items: room.amenities,
-    },
-    {
-      id: 'policies',
-      title: 'Policies & Reservations',
-      items: [
-        '24-hour room service and eco-friendly toiletries included',
-        'Direct reservation confirmation via +91 74885 35210',
-        'Taxes and seasonal availability confirmed at booking',
-      ],
-    },
-  ];
-
-  const galleryItems: GalleryMarqueeItem[] = [
-    ...room.images.map((img, i) => ({
-      src: img.src,
-      alt: img.alt,
-      orientation: (i % 2 === 0 ? 'portrait' : 'landscape') as 'portrait' | 'landscape',
-    })),
-    ...SHARED_ROOM_GALLERY,
-  ];
+  const cover = room.images[0];
+  const otherRooms = BODHGAYA_ROOMS.filter((r) => r.slug !== room.slug).slice(0, 3);
 
   const roomJsonLd = {
     '@context': 'https://schema.org',
@@ -135,116 +52,76 @@ export default async function BodhgayaRoomDetailPage({ params }: RoomDetailPageP
   };
 
   return (
-    <main className={styles.page}>
-      <CustomCursor />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(roomJsonLd) }}
-      />
-
-      {/* 1. Inset Full-Bleed Hero */}
-      <section className={styles.heroSection} aria-label={room.name}>
-        <div className={styles.heroFrame}>
-          <Image
-            src={cover.src}
-            alt={cover.alt}
-            fill
-            priority
-            sizes="95vw"
-            className={styles.heroImg}
-          />
-          <div className={styles.heroScrim} aria-hidden="true" />
-
-          <div className={styles.heroCenter}>
-            <p className={styles.heroEyebrow}>Bodhgaya · {room.category}</p>
-            <h1 className={styles.heroTitle}>{room.name}</h1>
-          </div>
-
-          <a
-            href="#room-intro"
-            className={styles.scrollCue}
-            aria-label="Scroll down to room details"
-          >
-            <span className={styles.scrollCircle} aria-hidden="true">
-              <ArrowDown size={15} strokeWidth={1.6} />
-            </span>
-            <span className={styles.scrollLabel}>Scroll Down</span>
-          </a>
-        </div>
-      </section>
-
-      {/* 2. Centered Editorial Intro Quote */}
-      <section id="room-intro" className={styles.introSection}>
-        <div className={styles.introWrap}>
-          <p className={styles.introLead}>{room.summary}</p>
-        </div>
-      </section>
-
-      {/* 3. Details Split + Accordions & Booking CTA */}
-      <section className={styles.detailsSection}>
+    <EditorialPageShell
+      breadcrumbLabel={room.name.toLowerCase()}
+      heroTitle={room.name}
+      heroTagline={room.summary}
+      heroImage={cover?.src ?? '/images/legacy/accommandation.webp'}
+      heroImageAlt={cover?.alt ?? room.name}
+      bookingHref="/book?property=bodhgaya"
+    >
+      {/* Section 1: Overview & Specs */}
+      <section className={styles.overviewSection}>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(roomJsonLd) }}
+        />
         <div className={styles.wrap}>
-          <div className={styles.detailsGrid}>
-            {/* Left Portrait Photo (parallax handled by SiteMotionController) */}
-            <div className={styles.portraitCol}>
-              <div className={styles.portraitFrame} data-cursor-label={room.name}>
-                <Image
-                  src={cover.src}
-                  alt={cover.alt}
-                  fill
-                  sizes="(max-width: 900px) 100vw, 42vw"
-                  className={styles.coverImg}
-                />
-              </div>
+          <div className={styles.overviewGrid}>
+            <div>
+              {cover ? (
+                <div className={styles.frame} data-cursor-label={room.name}>
+                  <Image
+                    src={cover.src}
+                    alt={cover.alt}
+                    fill
+                    sizes="(max-width: 960px) 100vw, 48vw"
+                    className={styles.coverImg}
+                  />
+                </div>
+              ) : null}
             </div>
 
-            {/* Right Description + Landscape Photo */}
-            <div className={styles.narrativeCol}>
-              <div className={styles.narrativeTextWrap}>
-                <p className={styles.eyebrow}>
-                  <span className={styles.eyebrowDot} aria-hidden="true" />
-                  <span>About the Sanctuary</span>
-                </p>
-                <h2 className={styles.sectionHeading}>
-                  Designed for <em>Quiet Rest</em>
-                </h2>
-                <p className={styles.body}>{room.description}</p>
-              </div>
+            <div>
+              <p className={styles.eyebrow}>
+                <span className={styles.eyebrowDot} aria-hidden="true" />
+                <span>Bodhgaya · {room.category}</span>
+              </p>
+              <h2 className={styles.heading}>
+                About <em>{room.name}</em>
+              </h2>
+              <p className={styles.body}>{room.description}</p>
 
-              <div
-                className={styles.landscapeFrame}
-                data-cursor-label="Bodhgaya Estate"
-              >
-                <Image
-                  src={secondaryImage.src}
-                  alt={secondaryImage.alt}
-                  fill
-                  sizes="(max-width: 900px) 100vw, 40vw"
-                  className={styles.coverImg}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Lower Accordions + Booking CTA Split */}
-          <div className={styles.accordionsGrid}>
-            <div className={styles.accordionsCol}>
-              <RoomAccordions sections={accordionSections} />
-            </div>
-
-            <div className={styles.ctaCol}>
-              <div className={styles.ctaCard}>
-                <p className={styles.ctaPriceLabel}>
-                  {room.price.displayText}
-                  {room.price.amount ? ' / night' : ''}
-                </p>
-                <Link className={styles.bookRoomBtn} href="/book?property=bodhgaya">
-                  <span className={styles.bookRoomSquare} aria-hidden="true">
-                    <LegacyBtnArrow />
+              <ul className={styles.specList}>
+                <li>
+                  <span className={styles.specKey}>Starting Tariff</span>
+                  <span className={styles.specVal}>
+                    {room.price.displayText}
+                    {room.price.amount ? ' / night' : ''}
                   </span>
-                  <span>Book This Room</span>
+                </li>
+                <li>
+                  <span className={styles.specKey}>Occupancy</span>
+                  <span className={styles.specVal}>{room.capacityLabel}</span>
+                </li>
+                {room.bedType ? (
+                  <li>
+                    <span className={styles.specKey}>Bed Type</span>
+                    <span className={styles.specVal}>{room.bedType}</span>
+                  </li>
+                ) : null}
+                <li>
+                  <span className={styles.specKey}>Estate Location</span>
+                  <span className={styles.specVal}>Hathiyar, Bodhgaya</span>
+                </li>
+              </ul>
+
+              <div className={styles.actionsRow}>
+                <Link className={styles.btnPrimary} href="/book?property=bodhgaya">
+                  <span>Book This Stay</span>
+                  <LegacyBtnArrow />
                 </Link>
-                <Link className={styles.backLink} href="/bodhgaya/accommodations">
-                  <ArrowLeft size={14} strokeWidth={1.8} aria-hidden="true" />
+                <Link className={styles.btnGhost} href="/bodhgaya/accommodations">
                   <span>All Bodhgaya Rooms</span>
                 </Link>
               </div>
@@ -253,17 +130,89 @@ export default async function BodhgayaRoomDetailPage({ params }: RoomDetailPageP
         </div>
       </section>
 
-      {/* 4. Continuous Horizontal Gallery Marquee */}
-      <section className={styles.gallerySection} aria-label="Room photo gallery">
-        <RoomGalleryMarquee items={galleryItems} />
-      </section>
+      {/* Section 2: Amenities Band */}
+      <section className={styles.amenitiesSection} aria-labelledby="room-amenities-heading">
+        <div className={`${styles.curveTop} ${styles.curveCream}`} aria-hidden="true">
+          <svg viewBox="0 0 1440 150" preserveAspectRatio="none">
+            <path d={CURVE_TOP_PATH} />
+          </svg>
+        </div>
 
-      {/* 5. Other Rooms Carousel */}
-      <section className={styles.otherRoomsSection} aria-labelledby="other-rooms-heading">
         <div className={styles.wrap}>
-          <OtherRoomsCarousel rooms={otherRooms} />
+          <div className={styles.amenitiesSplit}>
+            <div>
+              <p className={styles.eyebrow}>
+                <span className={styles.eyebrowDot} aria-hidden="true" />
+                <span>In-Room Comforts</span>
+              </p>
+              <h2 id="room-amenities-heading" className={styles.heading}>
+                Included with <em>Your Stay</em>
+              </h2>
+              <p className={styles.body}>
+                Every detail is arranged for quiet comfort, paired with 24-hour room service and
+                eco-friendly toiletries.
+              </p>
+            </div>
+
+            <ul className={styles.amenitiesList}>
+              {room.amenities.map((amenity) => (
+                <li key={amenity}>{amenity}</li>
+              ))}
+            </ul>
+          </div>
         </div>
       </section>
-    </main>
+
+      {/* Section 3: Other Accommodations */}
+      <section className={styles.relatedSection} aria-labelledby="other-rooms-heading">
+        <div className={`${styles.curveTop} ${styles.curveSage}`} aria-hidden="true">
+          <svg viewBox="0 0 1440 150" preserveAspectRatio="none">
+            <path d={CURVE_TOP_PATH} />
+          </svg>
+        </div>
+
+        <div className={styles.wrap}>
+          <p className={styles.eyebrow}>
+            <span className={styles.eyebrowDot} aria-hidden="true" />
+            <span>More Ways to Stay</span>
+          </p>
+          <h2 id="other-rooms-heading" className={styles.relatedHeading}>
+            Other <em>Accommodations</em>
+          </h2>
+
+          <div className={styles.relatedGrid}>
+            {otherRooms.map((item) => (
+              <article key={item.id} className={styles.relatedCard}>
+                <div className={styles.relatedMedia} data-cursor-label={item.name}>
+                  {item.images[0] ? (
+                    <Image
+                      src={item.images[0].src}
+                      alt={item.images[0].alt}
+                      fill
+                      sizes="(max-width: 720px) 100vw, 33vw"
+                      className={styles.coverImg}
+                    />
+                  ) : null}
+                </div>
+                <div className={styles.relatedBody}>
+                  <h3 className={styles.relatedTitle}>{item.name}</h3>
+                  <p className={styles.relatedSummary}>{item.summary}</p>
+                  <div className={styles.relatedFoot}>
+                    <span className={styles.relatedPrice}>{item.price.displayText}</span>
+                    <Link
+                      href={`/bodhgaya/accommodations/${item.slug}`}
+                      className={styles.relatedLink}
+                    >
+                      <span>Full Details</span>
+                      <LegacyLongArrow />
+                    </Link>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+    </EditorialPageShell>
   );
 }

@@ -15,12 +15,7 @@ export function FooterGate({ children }: { children?: ReactNode }) {
   if (pathname === '/') {
     return <HomeFooter />;
   }
-  if (
-    pathname === '/admin' ||
-    pathname?.startsWith('/admin/') ||
-    pathname === '/book' ||
-    pathname?.startsWith('/book/')
-  ) {
+  if (pathname === '/admin' || pathname?.startsWith('/admin/')) {
     return null;
   }
   const config = pathname?.startsWith('/dhanbad')

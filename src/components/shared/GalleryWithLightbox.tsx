@@ -4,25 +4,14 @@ import Image from 'next/image';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GalleryCard } from '@/components/shared/GalleryCard';
-import { useLiveContent } from '@/lib/use-live-content';
-import type { MediaAsset, PropertySlug } from '@/types/content';
+import type { MediaAsset } from '@/types/content';
 import styles from './GalleryWithLightbox.module.css';
 
 interface GalleryWithLightboxProps {
   images: MediaAsset[];
-  propertySlug?: PropertySlug;
 }
 
-export function GalleryWithLightbox({
-  images: initialImages,
-  propertySlug,
-}: GalleryWithLightboxProps) {
-  const liveContent = useLiveContent();
-  const liveProperty = propertySlug
-    ? liveContent?.properties.find((p) => p.slug === propertySlug)
-    : undefined;
-  const images = liveProperty?.gallery ?? initialImages;
-
+export function GalleryWithLightbox({ images }: GalleryWithLightboxProps) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 

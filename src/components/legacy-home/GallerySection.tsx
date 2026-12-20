@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import type { LegacyPropertyHomeConfig } from '@/data/properties/legacy-home';
-import { getGsapPlugins, isMobileViewport, prefersReducedMotion } from '@/lib/gsap';
+import { getGsapPlugins, prefersReducedMotion } from '@/lib/gsap';
 import { LegacyBtnArrow, LegacyZoomIcon } from './LegacyIcons';
 import styles from './GallerySection.module.css';
 
@@ -35,7 +35,6 @@ export function GallerySection({
     }
 
     const { gsap, ScrollTrigger } = getGsapPlugins();
-    const isMobile = isMobileViewport();
     const ctx = gsap.context(() => {
       const gridEl = gridRef.current;
       const tiles = gsap.utils.toArray<HTMLElement>('[data-gallery-tile]');
@@ -48,12 +47,12 @@ export function GallerySection({
         onEnter: () => {
           gsap.fromTo(
             tiles,
-            { y: isMobile ? 12 : 24, opacity: 0 },
+            { y: 24, opacity: 0 },
             {
               y: 0,
               opacity: 1,
-              duration: isMobile ? 0.42 : 0.65,
-              stagger: isMobile ? 0.03 : 0.06,
+              duration: 0.65,
+              stagger: 0.06,
               ease: 'power2.out',
               clearProps: 'transform,opacity',
             },

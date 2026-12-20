@@ -3,10 +3,6 @@ import { getCloudflareContext } from '@opennextjs/cloudflare';
 export type AdminRole = 'super_admin' | 'manager' | 'front_desk' | 'editor';
 export type AdminUserStatus = 'active' | 'disabled';
 
-export function canRoleEditContent(role: AdminRole): boolean {
-  return role === 'super_admin' || role === 'manager' || role === 'editor';
-}
-
 export interface StoredAdminUser {
   id: string;
   username: string;

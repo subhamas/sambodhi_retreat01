@@ -12,7 +12,7 @@ interface CursorState {
 }
 
 const BURST_COLORS = ['#c6a667', '#faf9f5', '#cfd3bd', '#a98a4a'] as const;
-const PARTICLE_COUNT = 6;
+const PARTICLE_COUNT = 16;
 
 function getCursorState(target: EventTarget | null): CursorState {
   if (!(target instanceof Element)) return { mode: 'default', label: '' };
@@ -24,9 +24,6 @@ function getCursorState(target: EventTarget | null): CursorState {
     const label = labeledEl.getAttribute('data-cursor-label')?.trim() ?? '';
     if (label) return { mode: 'image-label', label };
   }
-  if (target.closest('[data-cursor="default"]')) {
-    return { mode: 'default', label: '' };
-  }
   if (target.closest('a, button, [role="button"], input, select, textarea')) {
     return { mode: 'pointer', label: '' };
   }
@@ -36,7 +33,6 @@ function getCursorState(target: EventTarget | null): CursorState {
 export function CustomCursor() {
   const ringRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
-  const arrowRef = useRef<SVGSVGElement>(null);
   const dotRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -51,9 +47,8 @@ export function CustomCursor() {
 
     const ringEl = ringRef.current;
     const labelEl = labelRef.current;
-    const arrowEl = arrowRef.current;
     const dotEl = dotRef.current;
-    if (!ringEl || !labelEl || !arrowEl || !dotEl) return;
+    if (!ringEl || !labelEl || !dotEl) return;
 
     const { gsap } = getGsapPlugins();
     let visible = false;
@@ -76,7 +71,6 @@ export function CustomCursor() {
         autoAlpha: 0,
       });
       gsap.set(labelEl, { autoAlpha: 0 });
-      gsap.set(arrowEl, { autoAlpha: 0, scale: 0.6 });
 
       const ringX = gsap.quickTo(ringEl, 'x', {
         duration: 0.28,
@@ -123,13 +117,6 @@ export function CustomCursor() {
             ease: 'power2.out',
             overwrite: 'auto',
           });
-          gsap.to(arrowEl, {
-            autoAlpha: 0,
-            scale: 0.6,
-            duration: 0.14,
-            ease: 'power2.out',
-            overwrite: 'auto',
-          });
           gsap.to(dotEl, {
             scale: 0,
             autoAlpha: 0,
@@ -159,13 +146,6 @@ export function CustomCursor() {
             ease: 'power2.out',
             overwrite: 'auto',
           });
-          gsap.to(arrowEl, {
-            autoAlpha: 0,
-            scale: 0.6,
-            duration: 0.14,
-            ease: 'power2.out',
-            overwrite: 'auto',
-          });
           gsap.to(dotEl, {
             scale: 0,
             autoAlpha: 0,
@@ -176,14 +156,14 @@ export function CustomCursor() {
         } else if (nextMode === 'pointer') {
           ringEl.classList.remove(styles.ringGlass ?? '');
           gsap.to(ringEl, {
-            width: 44,
+            width: 48,
             minWidth: 0,
-            height: 44,
+            height: 48,
             paddingLeft: 0,
             paddingRight: 0,
             borderRadius: '50%',
-            backgroundColor: '#17291e',
-            borderColor: '#c6a667',
+            backgroundColor: 'rgba(198, 166, 103, 0.16)',
+            borderColor: 'rgba(198, 166, 103, 0.92)',
             duration: 0.24,
             ease: 'power3.out',
             overwrite: 'auto',
@@ -194,17 +174,10 @@ export function CustomCursor() {
             ease: 'power2.out',
             overwrite: 'auto',
           });
-          gsap.to(arrowEl, {
-            autoAlpha: 1,
-            scale: 1,
-            duration: 0.2,
-            ease: 'power3.out',
-            overwrite: 'auto',
-          });
           gsap.to(dotEl, {
-            scale: 0,
-            autoAlpha: 0,
-            duration: 0.16,
+            scale: 0.5,
+            autoAlpha: 1,
+            duration: 0.2,
             ease: 'power2.out',
             overwrite: 'auto',
           });
@@ -225,13 +198,6 @@ export function CustomCursor() {
           });
           gsap.to(labelEl, {
             autoAlpha: 0,
-            duration: 0.14,
-            ease: 'power2.out',
-            overwrite: 'auto',
-          });
-          gsap.to(arrowEl, {
-            autoAlpha: 0,
-            scale: 0.6,
             duration: 0.14,
             ease: 'power2.out',
             overwrite: 'auto',
@@ -405,20 +371,6 @@ export function CustomCursor() {
         <span ref={labelRef} className={styles.label}>
           VIEW
         </span>
-        <svg
-          ref={arrowRef}
-          className={styles.arrow}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M7 17L17 7" />
-          <path d="M8 7h9v9" />
-        </svg>
       </div>
       <div ref={dotRef} className={styles.dot} aria-hidden="true" />
     </>

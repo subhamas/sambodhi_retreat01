@@ -40,15 +40,6 @@
   user-select: none;
 }
 
-.arrow {
-  position: absolute;
-  width: 17px;
-  height: 17px;
-  color: var(--color-accent-light, #c6a667);
-  opacity: 0;
-  pointer-events: none;
-}
-
 .dot {
   width: 6px;
   height: 6px;

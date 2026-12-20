@@ -18,14 +18,18 @@ describe('Batch 3 Bodhgaya Data & Components', () => {
       'pyramid-cottage',
       'igloo-house',
       'woodland-cottages',
-      'vertex-villa',
+      'timber-cottages',
       'lotus-studios',
       'buddha-facing-rooms',
     ]);
     for (const room of BODHGAYA_ROOMS) {
       expect(room.verificationStatus).toBe('verified');
       expect(room.images.length).toBeGreaterThan(0);
-      expect(room.images[0]?.verificationStatus).toBe('verified');
+      const expectedImageStatus =
+        room.slug === 'woodland-cottages' || room.slug === 'timber-cottages'
+          ? 'placeholder'
+          : 'verified';
+      expect(room.images[0]?.verificationStatus).toBe(expectedImageStatus);
     }
   });
 

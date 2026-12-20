@@ -48,7 +48,7 @@ export default function BodhgayaGalleryPage() {
             </p>
           </div>
 
-          <LegacyGalleryClient propertySlug="bodhgaya" />
+          <LegacyGalleryClient />
         </div>
       </section>
 

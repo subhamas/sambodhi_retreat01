@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { LegacyPropertyHomeConfig } from '@/data/properties/legacy-home';
-import { getGsapPlugins, isMobileViewport, prefersReducedMotion } from '@/lib/gsap';
+import { getGsapPlugins, prefersReducedMotion } from '@/lib/gsap';
 import { LegacyLongArrow, LegacyShortArrow } from './LegacyIcons';
 import styles from './DiningSection.module.css';
 
@@ -37,24 +37,22 @@ export function DiningSection({
     }
 
     const { gsap } = getGsapPlugins();
-    const isMobile = isMobileViewport();
     const ctx = gsap.context(() => {
       const blocks = gsap.utils.toArray<HTMLElement>('[data-dining-reveal]');
       if (blocks.length === 0) return;
 
       gsap.fromTo(
         blocks,
-        { y: isMobile ? 12 : 26, autoAlpha: 0 },
+        { y: 26, autoAlpha: 0 },
         {
           y: 0,
           autoAlpha: 1,
-          duration: isMobile ? 0.45 : 0.75,
-          stagger: isMobile ? 0.06 : 0.14,
+          duration: 0.75,
+          stagger: 0.14,
           ease: 'power2.out',
-          clearProps: 'transform,opacity,visibility',
           scrollTrigger: {
             trigger: sectionRef.current,
-            start: 'top 86%',
+            start: 'top 82%',
             once: true,
           },
         },

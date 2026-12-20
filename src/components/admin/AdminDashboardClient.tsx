@@ -14,7 +14,6 @@ import {
   Database,
   Download,
   ExternalLink,
-  Images,
   LayoutDashboard,
   LogOut,
   Mail,
@@ -66,7 +65,6 @@ type AdminTab =
   | 'bookings'
   | 'database'
   | 'properties'
-  | 'gallery'
   | 'venues'
   | 'dining'
   | 'blog'
@@ -93,11 +91,6 @@ const TAB_META: Record<AdminTab, { title: string; subtitle: string }> = {
     title: 'Properties & Rooms',
     subtitle:
       'Room tariffs, capacities, amenities, and verified contact records for both estates.',
-  },
-  gallery: {
-    title: 'Property Gallery',
-    subtitle:
-      'Add, update, and remove gallery photographs for Bodhgaya and Dhanbad.',
   },
   venues: {
     title: 'Event Venues & Experiences',
@@ -141,7 +134,6 @@ const ROLE_PROFILES: Record<
       'bookings',
       'database',
       'properties',
-      'gallery',
       'venues',
       'dining',
       'blog',
@@ -154,7 +146,7 @@ const ROLE_PROFILES: Record<
   manager: {
     label: 'Operations Manager',
     workspaceTitle: 'Operations & Estates',
-    allowedTabs: ['overview', 'bookings', 'properties', 'gallery', 'venues', 'dining', 'blog'],
+    allowedTabs: ['overview', 'bookings', 'properties', 'venues', 'dining', 'blog'],
     canEditContent: true,
     canManageBookings: true,
   },
@@ -168,7 +160,7 @@ const ROLE_PROFILES: Record<
   editor: {
     label: 'Content Editor',
     workspaceTitle: 'Editorial & Menu Studio',
-    allowedTabs: ['overview', 'properties', 'gallery', 'venues', 'dining', 'blog'],
+    allowedTabs: ['overview', 'properties', 'venues', 'dining', 'blog'],
     canEditContent: true,
     canManageBookings: false,
   },
@@ -449,8 +441,6 @@ export function AdminDashboardClient({
   const [propertyFilter, setPropertyFilter] = useState<'all' | 'bodhgaya' | 'dhanbad'>(
     'all'
   );
-  const [draggedGalleryKey, setDraggedGalleryKey] = useState<string | null>(null);
-  const [newZoneLabels, setNewZoneLabels] = useState<Record<string, string>>({});
 
   // Dining menu filters
   const [menuSearch, setMenuSearch] = useState('');
@@ -911,7 +901,6 @@ export function AdminDashboardClient({
       label: 'Catalog & Content',
       items: [
         { id: 'properties', label: 'Properties & Rooms', icon: BedDouble },
-        { id: 'gallery', label: 'Gallery Images', icon: Images },
         { id: 'venues', label: 'Venues & Experiences', icon: Sparkles },
         { id: 'dining', label: 'Dining & Menu', icon: UtensilsCrossed },
         { id: 'blog', label: 'Blog & Content', icon: BookOpen },
@@ -3299,425 +3288,6 @@ export function AdminDashboardClient({
                     </div>
                   </section>
                 ))}
-            </>
-          ) : null}
-
-          {activeTab === 'gallery' ? (
-            <>
-              <div className={styles.toolbar}>
-                <div className={styles.filterGroup}>
-                  <select
-                    className={styles.select}
-                    value={propertyFilter}
-                    onChange={(e) =>
-                      setPropertyFilter(e.target.value as 'all' | 'bodhgaya' | 'dhanbad')
-                    }
-                    aria-label="Filter properties"
-                  >
-                    <option value="all">Both Properties</option>
-                    <option value="bodhgaya">Sambodhi Retreat Bodhgaya</option>
-                    <option value="dhanbad">Sambodhi Retreat Dhanbad</option>
-                  </select>
-                </div>
-              </div>
-
-              {properties
-                .filter((p) => propertyFilter === 'all' || p.slug === propertyFilter)
-                .map((prop) => {
-                  const zones = prop.galleryZones ?? [];
-                  const newZoneLabel = newZoneLabels[prop.slug] ?? '';
-                  const publishedCount = prop.gallery.filter(
-                    (g) => g.published !== false
-                  ).length;
-
-                  const handleGalleryDrop = (targetId: string) => {
-                    if (!draggedGalleryKey || !roleProfile.canEditContent) return;
-                    const [dragSlug, dragId] = draggedGalleryKey.split('::');
-                    setDraggedGalleryKey(null);
-                    if (dragSlug !== prop.slug || !dragId || dragId === targetId) return;
-
-                    const ids = prop.gallery
-                      .map((g) => g.id)
-                      .filter((id): id is string => Boolean(id));
-                    const fromIdx = ids.indexOf(dragId);
-                    const toIdx = ids.indexOf(targetId);
-                    if (fromIdx === -1 || toIdx === -1) return;
-
-                    const nextIds = [...ids];
-                    const [moved] = nextIds.splice(fromIdx, 1);
-                    if (!moved) return;
-                    nextIds.splice(toIdx, 0, moved);
-
-                    void handleSaveContent({
-                      action: 'reorder_gallery_images',
-                      slug: prop.slug,
-                      orderedIds: nextIds,
-                    });
-                  };
-
-                  return (
-                    <section key={`gallery-${prop.slug}`} className={styles.card}>
-                      <div className={styles.cardHeader}>
-                        <div>
-                          <h2 className={styles.cardTitle}>{prop.name} Gallery</h2>
-                          <p className={styles.cardDesc}>
-                            {publishedCount} published · {prop.gallery.length - publishedCount}{' '}
-                            draft · Drag cards to reorder
-                          </p>
-                        </div>
-                        <div className={styles.filterGroup}>
-                          {roleProfile.canEditContent ? (
-                            <button
-                              type="button"
-                              className={`${styles.btn} ${styles.btnPrimary}`}
-                              onClick={() =>
-                                setContentModal({
-                                  type: 'gallery_image',
-                                  propertySlug: prop.slug,
-                                  propertyName: prop.name,
-                                  zones,
-                                  image: {
-                                    src: '',
-                                    title: '',
-                                    description: '',
-                                    alt: '',
-                                    category: 'grounds',
-                                    zone: zones[0]?.id || 'grounds',
-                                    published: true,
-                                  },
-                                })
-                              }
-                            >
-                              <Plus size={16} />
-                              <span>Add Image</span>
-                            </button>
-                          ) : null}
-                          <Link href={`/${prop.slug}/gallery`} className={styles.btn}>
-                            <span>Open Gallery</span>
-                            <ExternalLink size={14} />
-                          </Link>
-                        </div>
-                      </div>
-
-                      {/* Configurable Exhibition Zones */}
-                      <div
-                        style={{
-                          marginBottom: '1rem',
-                          padding: '0.75rem 0.9rem',
-                          borderRadius: '10px',
-                          background: 'rgba(242, 238, 232, 0.55)',
-                          border: '1px solid rgba(18, 36, 30, 0.1)',
-                          display: 'flex',
-                          flexWrap: 'wrap',
-                          alignItems: 'center',
-                          gap: '0.5rem',
-                        }}
-                      >
-                        <span
-                          style={{
-                            fontSize: '0.72rem',
-                            fontWeight: 700,
-                            letterSpacing: '0.08em',
-                            textTransform: 'uppercase',
-                            color: '#6b4f1d',
-                            marginRight: '0.25rem',
-                          }}
-                        >
-                          Exhibition Zones:
-                        </span>
-                        {zones.map((z, zIdx) => (
-                          <span
-                            key={z.id}
-                            className={styles.badge}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '0.35rem',
-                              background: '#faf9f5',
-                              border: '1px solid rgba(18, 36, 30, 0.16)',
-                              color: '#12241e',
-                            }}
-                          >
-                            <span>{z.label}</span>
-                            {roleProfile.canEditContent && zones.length > 1 ? (
-                              <button
-                                type="button"
-                                aria-label={`Remove zone ${z.label}`}
-                                style={{
-                                  border: 0,
-                                  background: 'transparent',
-                                  cursor: 'pointer',
-                                  padding: 0,
-                                  color: '#991b1b',
-                                  display: 'inline-flex',
-                                }}
-                                onClick={() => {
-                                  const nextZones = zones
-                                    .filter((_, i) => i !== zIdx)
-                                    .map((item, i) => ({ ...item, order: i }));
-                                  void handleSaveContent({
-                                    action: 'save_gallery_zones',
-                                    slug: prop.slug,
-                                    zones: nextZones,
-                                  });
-                                }}
-                              >
-                                <X size={12} />
-                              </button>
-                            ) : null}
-                          </span>
-                        ))}
-                        {roleProfile.canEditContent ? (
-                          <form
-                            style={{ display: 'inline-flex', gap: '0.35rem', marginLeft: 'auto' }}
-                            onSubmit={(e) => {
-                              e.preventDefault();
-                              const label = newZoneLabel.trim();
-                              if (!label) return;
-                              const id = label
-                                .toLowerCase()
-                                .replace(/[^a-z0-9]+/g, '-')
-                                .replace(/^-|-$/g, '');
-                              if (!id || zones.some((z) => z.id === id)) return;
-                              const nextZones = [
-                                ...zones,
-                                { id, label, order: zones.length },
-                              ];
-                              setNewZoneLabels((prev) => ({ ...prev, [prop.slug]: '' }));
-                              void handleSaveContent({
-                                action: 'save_gallery_zones',
-                                slug: prop.slug,
-                                zones: nextZones,
-                              });
-                            }}
-                          >
-                            <input
-                              type="text"
-                              className={styles.input}
-                              style={{ padding: '0.3rem 0.55rem', fontSize: '0.78rem', width: '140px' }}
-                              placeholder="New zone name…"
-                              value={newZoneLabel}
-                              onChange={(e) =>
-                                setNewZoneLabels((prev) => ({
-                                  ...prev,
-                                  [prop.slug]: e.target.value,
-                                }))
-                              }
-                            />
-                            <button
-                              type="submit"
-                              className={`${styles.btn} ${styles.btnCompact}`}
-                              disabled={isSavingContent || !newZoneLabel.trim()}
-                            >
-                              <Plus size={13} />
-                              <span>Add Zone</span>
-                            </button>
-                          </form>
-                        ) : null}
-                      </div>
-
-                      {prop.gallery.length === 0 ? (
-                        <div className={styles.emptyState}>
-                          No gallery images configured for {prop.name}.
-                        </div>
-                      ) : (
-                        <div
-                          style={{
-                            display: 'grid',
-                            gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
-                            gap: '0.9rem',
-                          }}
-                        >
-                          {prop.gallery.map((img, idx) => {
-                            const itemId = img.id ?? `${prop.slug}-${idx}`;
-                            const isPublished = img.published !== false;
-                            const dragKey = `${prop.slug}::${itemId}`;
-                            return (
-                              <div
-                                key={itemId}
-                                draggable={roleProfile.canEditContent}
-                                onDragStart={() => setDraggedGalleryKey(dragKey)}
-                                onDragOver={(e) => {
-                                  if (roleProfile.canEditContent) e.preventDefault();
-                                }}
-                                onDrop={() => handleGalleryDrop(itemId)}
-                                onDragEnd={() => setDraggedGalleryKey(null)}
-                                style={{
-                                  border:
-                                    draggedGalleryKey === dragKey
-                                      ? '1px dashed #a98a4a'
-                                      : '1px solid rgba(18, 36, 30, 0.14)',
-                                  borderRadius: '10px',
-                                  overflow: 'hidden',
-                                  background: '#faf9f5',
-                                  opacity: isPublished ? 1 : 0.72,
-                                  display: 'flex',
-                                  flexDirection: 'column',
-                                  cursor: roleProfile.canEditContent ? 'grab' : 'default',
-                                }}
-                              >
-                                <div style={{ position: 'relative' }}>
-                                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img
-                                    src={img.src}
-                                    alt={img.alt}
-                                    style={{
-                                      width: '100%',
-                                      height: '136px',
-                                      objectFit: 'cover',
-                                      display: 'block',
-                                    }}
-                                  />
-                                  <span
-                                    className={styles.badge}
-                                    style={{
-                                      position: 'absolute',
-                                      top: '0.5rem',
-                                      right: '0.5rem',
-                                      background: isPublished
-                                        ? 'rgba(23, 41, 30, 0.88)'
-                                        : 'rgba(153, 27, 27, 0.88)',
-                                      color: '#faf9f5',
-                                      fontSize: '0.68rem',
-                                    }}
-                                  >
-                                    {isPublished ? 'Published' : 'Draft'}
-                                  </span>
-                                </div>
-                                <div
-                                  style={{
-                                    padding: '0.7rem 0.8rem',
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    gap: '0.55rem',
-                                    flex: 1,
-                                    justifyContent: 'space-between',
-                                  }}
-                                >
-                                  <div>
-                                    <div
-                                      style={{
-                                        fontSize: '0.68rem',
-                                        textTransform: 'uppercase',
-                                        letterSpacing: '0.1em',
-                                        color: '#a98a4a',
-                                        fontWeight: 600,
-                                      }}
-                                    >
-                                      #{idx + 1} · {img.zone || img.category || 'grounds'}
-                                    </div>
-                                    <div
-                                      style={{
-                                        fontSize: '0.86rem',
-                                        fontWeight: 600,
-                                        lineHeight: 1.32,
-                                        color: '#12241e',
-                                        marginTop: '0.18rem',
-                                      }}
-                                    >
-                                      {img.title || img.alt}
-                                    </div>
-                                    {img.description ? (
-                                      <div
-                                        style={{
-                                          fontSize: '0.76rem',
-                                          color: '#4e5c52',
-                                          marginTop: '0.2rem',
-                                          lineHeight: 1.35,
-                                        }}
-                                      >
-                                        {img.description}
-                                      </div>
-                                    ) : null}
-                                  </div>
-                                  {roleProfile.canEditContent ? (
-                                    <div style={{ display: 'flex', gap: '0.4rem' }}>
-                                      <button
-                                        type="button"
-                                        className={styles.btn}
-                                        style={{
-                                          flex: 1,
-                                          justifyContent: 'center',
-                                          padding: '0.4rem 0.55rem',
-                                        }}
-                                        onClick={() =>
-                                          setContentModal({
-                                            type: 'gallery_image',
-                                            propertySlug: prop.slug,
-                                            propertyName: prop.name,
-                                            zones,
-                                            image: {
-                                              id: itemId,
-                                              src: img.src,
-                                              title: img.title,
-                                              description: img.description,
-                                              alt: img.alt,
-                                              category: img.category,
-                                              zone: img.zone,
-                                              order: img.order,
-                                              published: isPublished,
-                                              display3d: img.display3d,
-                                            },
-                                          })
-                                        }
-                                      >
-                                        <Pencil size={13} />
-                                        <span>Edit</span>
-                                      </button>
-                                      <button
-                                        type="button"
-                                        className={styles.btn}
-                                        style={{ padding: '0.4rem 0.55rem', fontSize: '0.74rem' }}
-                                        disabled={isSavingContent}
-                                        onClick={() =>
-                                          void handleSaveContent({
-                                            action: 'save_gallery_image',
-                                            slug: prop.slug,
-                                            id: itemId,
-                                            data: {
-                                              id: itemId,
-                                              src: img.src,
-                                              title: img.title,
-                                              description: img.description,
-                                              alt: img.alt,
-                                              category: img.category,
-                                              zone: img.zone,
-                                              order: img.order,
-                                              published: !isPublished,
-                                              display3d: img.display3d,
-                                            },
-                                          })
-                                        }
-                                      >
-                                        {isPublished ? 'Unpublish' : 'Publish'}
-                                      </button>
-                                      <button
-                                        type="button"
-                                        className={styles.btn}
-                                        style={{ padding: '0.4rem 0.55rem', color: '#991b1b' }}
-                                        aria-label={`Delete ${img.title || img.alt}`}
-                                        disabled={isSavingContent}
-                                        onClick={() =>
-                                          void handleSaveContent({
-                                            action: 'delete_gallery_image',
-                                            slug: prop.slug,
-                                            id: itemId,
-                                          })
-                                        }
-                                      >
-                                        <Trash2 size={13} />
-                                      </button>
-                                    </div>
-                                  ) : null}
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </section>
-                  );
-                })}
             </>
           ) : null}
 

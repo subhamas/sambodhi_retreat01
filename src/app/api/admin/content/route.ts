@@ -4,58 +4,13 @@ import { z } from 'zod';
 import { BLOG_POST_INDEX } from '@/data/blog/posts';
 import { LIVE_MENU_ITEMS, type LiveMenuItem } from '@/data/dining/live-menu';
 import { getAdminSession } from '@/lib/admin-auth';
-import { canRoleEditContent } from '@/lib/admin-users';
 import {
   applyOverridesToContent,
-  generateNewGalleryId,
   loadCmsOverrides,
   resolveCookieConfig,
   saveCmsOverrides,
   type BlogPostIndexItem,
-  type GalleryImageOverride,
 } from '@/lib/cms-overrides';
-
-const MAX_INLINE_DATA_URL_LENGTH = 260_000;
-
-const gallerySrcSchema = z
-  .string()
-  .trim()
-  .min(1)
-  .refine(
-    (val) => {
-      if (val.startsWith('/images/')) return true;
-      if (/^data:image\/(webp|png|jpeg|jpg|avif);base64,[A-Za-z0-9+/=]+$/.test(val)) {
-        return val.length <= MAX_INLINE_DATA_URL_LENGTH;
-      }
-      return false;
-    },
-    {
-      message:
-        'Image must be a /images/... path or a compact inline image under ~200 KB.',
-    }
-  );
-
-const galleryDisplay3dSchema = z
-  .object({
-    frameStyle: z.enum(['large', 'medium', 'small']).optional(),
-    frameFinish: z.enum(['bronze', 'walnut', 'matteBlack']).optional(),
-    orientation: z.enum(['landscape', 'portrait']).optional(),
-    featured: z.boolean().optional(),
-  })
-  .optional();
-
-const galleryImageItemSchema = z.object({
-  id: z.string().trim().min(1).optional(),
-  src: gallerySrcSchema,
-  title: z.string().trim().max(140).optional(),
-  description: z.string().trim().max(600).optional(),
-  alt: z.string().trim().min(1).max(240),
-  category: z.string().trim().max(80).optional(),
-  zone: z.string().trim().max(80).optional(),
-  order: z.number().int().min(0).optional(),
-  published: z.boolean().optional(),
-  display3d: galleryDisplay3dSchema,
-});
 
 const propertyUpdateSchema = z.object({
   action: z.literal('update_property'),
@@ -69,7 +24,6 @@ const propertyUpdateSchema = z.object({
     emails: z.array(z.string().trim().min(1)),
     address: z.string().trim().optional(),
     heroImageSrc: z.string().trim().optional(),
-    gallery: z.array(galleryImageItemSchema).optional(),
   }),
 });
 
@@ -229,49 +183,12 @@ const cookieConfigUpdateSchema = z.object({
   }),
 });
 
-const galleryImageSaveSchema = z.object({
-  action: z.literal('save_gallery_image'),
-  slug: z.enum(['bodhgaya', 'dhanbad']),
-  id: z.string().trim().optional(),
-  data: galleryImageItemSchema,
-});
-
-const galleryImageDeleteSchema = z.object({
-  action: z.literal('delete_gallery_image'),
-  slug: z.enum(['bodhgaya', 'dhanbad']),
-  id: z.string().trim().min(1),
-});
-
-const galleryReorderSchema = z.object({
-  action: z.literal('reorder_gallery_images'),
-  slug: z.enum(['bodhgaya', 'dhanbad']),
-  orderedIds: z.array(z.string().trim().min(1)).min(1),
-});
-
-const galleryZonesSaveSchema = z.object({
-  action: z.literal('save_gallery_zones'),
-  slug: z.enum(['bodhgaya', 'dhanbad']),
-  zones: z
-    .array(
-      z.object({
-        id: z.string().trim().min(1).max(60),
-        label: z.string().trim().min(1).max(80),
-        order: z.number().int().min(0),
-      })
-    )
-    .min(1),
-});
-
 const contentMutationSchema = z.discriminatedUnion('action', [
   propertyUpdateSchema,
   roomUpdateSchema,
   diningVenueUpdateSchema,
   eventVenueUpdateSchema,
   experienceUpdateSchema,
-  galleryImageSaveSchema,
-  galleryImageDeleteSchema,
-  galleryReorderSchema,
-  galleryZonesSaveSchema,
   menuSaveSchema,
   menuDeleteSchema,
   blogSaveSchema,
@@ -287,7 +204,7 @@ export async function GET() {
   }
 
   const { state, backend } = await loadCmsOverrides();
-  const merged = applyOverridesToContent(state, { includeUnpublished: true });
+  const merged = applyOverridesToContent(state);
   return NextResponse.json({
     ok: true,
     backend,
@@ -301,12 +218,6 @@ export async function PUT(request: Request) {
   const session = await getAdminSession();
   if (!session) {
     return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
-  }
-  if (!canRoleEditContent(session.role)) {
-    return NextResponse.json(
-      { ok: false, error: 'Forbidden: read-only role cannot modify content.' },
-      { status: 403 }
-    );
   }
 
   let body: unknown;
@@ -335,7 +246,6 @@ export async function PUT(request: Request) {
 
   if (input.action === 'update_property') {
     state.properties[input.slug] = {
-      ...state.properties[input.slug],
       name: input.data.name,
       tagline: input.data.tagline,
       locationLabel: input.data.locationLabel,
@@ -344,127 +254,6 @@ export async function PUT(request: Request) {
       emails: input.data.emails,
       address: input.data.address || undefined,
       heroImageSrc: input.data.heroImageSrc || undefined,
-      gallery: input.data.gallery ?? state.properties[input.slug]?.gallery,
-    };
-  } else if (input.action === 'save_gallery_image') {
-    const currentMerged = applyOverridesToContent(state, {
-      includeUnpublished: true,
-    }).properties.find((p) => p.slug === input.slug);
-    const currentGallery: GalleryImageOverride[] = (
-      currentMerged?.gallery ?? []
-    ).map((g, idx) => ({
-      id: g.id ?? generateNewGalleryId(input.slug),
-      src: g.src,
-      title: g.title || g.alt,
-      description: g.description,
-      alt: g.alt,
-      category: g.category || 'grounds',
-      zone: g.zone || g.category || 'grounds',
-      order: typeof g.order === 'number' ? g.order : idx,
-      published: g.published !== false,
-      display3d: g.display3d,
-    }));
-
-    const targetId = input.id?.trim() || input.data.id?.trim();
-    const existingIdx = targetId
-      ? currentGallery.findIndex((item) => item.id === targetId)
-      : -1;
-
-    const nextImage: GalleryImageOverride = {
-      id: existingIdx >= 0 ? currentGallery[existingIdx]!.id : generateNewGalleryId(input.slug),
-      src: input.data.src,
-      title: input.data.title || input.data.alt,
-      description: input.data.description || undefined,
-      alt: input.data.alt,
-      category: input.data.category || 'grounds',
-      zone: input.data.zone || input.data.category || 'grounds',
-      order:
-        typeof input.data.order === 'number'
-          ? input.data.order
-          : existingIdx >= 0
-            ? (currentGallery[existingIdx]!.order ?? existingIdx)
-            : currentGallery.length,
-      published: input.data.published !== false,
-      display3d: input.data.display3d,
-    };
-
-    if (existingIdx >= 0) {
-      currentGallery[existingIdx] = nextImage;
-    } else {
-      currentGallery.push(nextImage);
-    }
-
-    state.properties[input.slug] = {
-      ...state.properties[input.slug],
-      gallery: currentGallery,
-    };
-  } else if (input.action === 'delete_gallery_image') {
-    const currentMerged = applyOverridesToContent(state, {
-      includeUnpublished: true,
-    }).properties.find((p) => p.slug === input.slug);
-    const currentGallery: GalleryImageOverride[] = (
-      currentMerged?.gallery ?? []
-    )
-      .filter((g) => g.id !== input.id)
-      .map((g, idx) => ({
-        id: g.id ?? generateNewGalleryId(input.slug),
-        src: g.src,
-        title: g.title || g.alt,
-        description: g.description,
-        alt: g.alt,
-        category: g.category || 'grounds',
-        zone: g.zone || g.category || 'grounds',
-        order: idx,
-        published: g.published !== false,
-        display3d: g.display3d,
-      }));
-    state.properties[input.slug] = {
-      ...state.properties[input.slug],
-      gallery: currentGallery,
-    };
-  } else if (input.action === 'reorder_gallery_images') {
-    const currentMerged = applyOverridesToContent(state, {
-      includeUnpublished: true,
-    }).properties.find((p) => p.slug === input.slug);
-    const currentGallery: GalleryImageOverride[] = (
-      currentMerged?.gallery ?? []
-    ).map((g, idx) => ({
-      id: g.id ?? generateNewGalleryId(input.slug),
-      src: g.src,
-      title: g.title || g.alt,
-      description: g.description,
-      alt: g.alt,
-      category: g.category || 'grounds',
-      zone: g.zone || g.category || 'grounds',
-      order: typeof g.order === 'number' ? g.order : idx,
-      published: g.published !== false,
-      display3d: g.display3d,
-    }));
-
-    const byId = new Map(currentGallery.map((g) => [g.id, g]));
-    const reordered: GalleryImageOverride[] = [];
-    for (const id of input.orderedIds) {
-      const item = byId.get(id);
-      if (item) {
-        reordered.push(item);
-        byId.delete(id);
-      }
-    }
-    for (const remaining of byId.values()) {
-      reordered.push(remaining);
-    }
-
-    state.properties[input.slug] = {
-      ...state.properties[input.slug],
-      gallery: reordered.map((item, idx) => ({ ...item, order: idx })),
-    };
-  } else if (input.action === 'save_gallery_zones') {
-    state.properties[input.slug] = {
-      ...state.properties[input.slug],
-      galleryZones: input.zones
-        .slice()
-        .sort((a, b) => a.order - b.order)
-        .map((z, idx) => ({ id: z.id, label: z.label, order: idx })),
     };
   } else if (input.action === 'update_room') {
     state.rooms[`${input.property}:${input.roomId}`] = {
@@ -602,7 +391,7 @@ export async function PUT(request: Request) {
   }
 
   const saved = await saveCmsOverrides(state);
-  const merged = applyOverridesToContent(state, { includeUnpublished: true });
+  const merged = applyOverridesToContent(state);
 
   try {
     revalidatePath('/', 'layout');

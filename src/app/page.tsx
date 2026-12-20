@@ -13,7 +13,6 @@ import {
 import { HomeEnquiryForm } from '@/components/home/HomeEnquiryForm';
 import { HomeHeroSlideshow } from '@/components/home/HomeHeroSlideshow';
 import { HomePetalOverlay } from '@/components/home/HomePetalOverlay';
-import { HomePillarGrid } from '@/components/home/HomePillarGrid';
 import { HomeReveal } from '@/components/home/HomeReveal';
 import { CustomCursor } from '@/components/legacy-home/CustomCursor';
 import { buildMetadata } from '@/lib/seo';
@@ -99,34 +98,34 @@ export default function HomePage() {
                 service.
               </p>
 
-              <div className={styles.pillarReveal}>
-                <HomePillarGrid className={styles.pillarGrid} svgClassName={styles.pillarConnectors}>
-                  <li className={styles.pillarCard}>
+              <HomeReveal variant="stagger-children" delay={0.08}>
+                <ul className={styles.pillarGrid} aria-label="Retreat highlights">
+                  <li data-reveal-item className={styles.pillarCard}>
                     <span className={styles.pillarIcon} aria-hidden="true">
                       <Leaf size={18} strokeWidth={1.5} />
                     </span>
                     <span>Nature Stay</span>
                   </li>
-                  <li className={styles.pillarCard}>
+                  <li data-reveal-item className={styles.pillarCard}>
                     <span className={styles.pillarIcon} aria-hidden="true">
                       <Flower2 size={18} strokeWidth={1.5} />
                     </span>
                     <span>Wellness &amp; Mindfulness</span>
                   </li>
-                  <li className={styles.pillarCard}>
+                  <li data-reveal-item className={styles.pillarCard}>
                     <span className={styles.pillarIcon} aria-hidden="true">
                       <Landmark size={18} strokeWidth={1.5} />
                     </span>
                     <span>Close to Bodhgaya</span>
                   </li>
-                  <li className={styles.pillarCard}>
+                  <li data-reveal-item className={styles.pillarCard}>
                     <span className={styles.pillarIcon} aria-hidden="true">
                       <Mountain size={18} strokeWidth={1.5} />
                     </span>
                     <span>Tranquil Environment</span>
                   </li>
-                </HomePillarGrid>
-              </div>
+                </ul>
+              </HomeReveal>
 
               <div className={styles.storyActions}>
                 <Link href="/about" className={styles.splitCta}>

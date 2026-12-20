@@ -13,8 +13,9 @@
   right: 0;
   z-index: 60;
   padding: 0.85rem var(--gutter, clamp(1.25rem, 5vw, 4.5rem));
-  background: transparent;
-  pointer-events: none;
+  background: rgba(23, 41, 30, 0.86);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(207, 211, 189, 0.14);
 }
 
 .minimalHeaderInner {
@@ -27,11 +28,9 @@
 }
 
 .headerBrand {
-  position: relative;
   display: inline-flex;
   align-items: center;
   text-decoration: none;
-  pointer-events: auto;
 }
 
 .headerLogo {
@@ -39,94 +38,31 @@
   height: clamp(44px, 5vw, 54px);
   object-fit: contain;
   display: block;
-  transition: opacity 0.25s var(--ease-editorial, cubic-bezier(0.16, 1, 0.3, 1));
-}
-
-.headerLogoLight {
-  opacity: 1;
-}
-
-.headerLogoHidden {
-  opacity: 0;
-}
-
-.headerLogoDark {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-}
-
-.headerLogoVisible {
-  opacity: 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .headerLogo {
-    transition: none;
-  }
 }
 
 .headerCall {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 0.55rem;
-  min-width: 40px;
-  height: 40px;
-  padding: 0 1.15rem;
+  padding: 0.6rem 1.15rem;
   border-radius: 999px;
   border: 1px solid rgba(198, 166, 103, 0.6);
-  background: rgba(23, 41, 30, 0.92);
-  backdrop-filter: blur(10px);
-  box-shadow: 0 4px 14px rgba(18, 36, 30, 0.16);
+  background: rgba(250, 249, 245, 0.05);
   color: var(--color-text-inverse, #faf9f5);
   font-size: 0.82rem;
   font-weight: 600;
-  line-height: 1;
   letter-spacing: 0.08em;
   text-decoration: none;
-  pointer-events: auto;
   transition:
-    padding 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-    gap 0.3s cubic-bezier(0.16, 1, 0.3, 1),
     background-color 0.25s ease,
     border-color 0.25s ease,
     color 0.25s ease;
 }
 
-.headerCallText {
-  display: inline-block;
-  overflow: hidden;
-  white-space: nowrap;
-  max-width: 180px;
-  opacity: 1;
-  transition:
-    max-width 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.2s ease;
-}
-
-.headerCallCompact {
-  padding: 0;
-  gap: 0;
-}
-
-.headerCallCompact .headerCallText {
-  max-width: 0;
-  opacity: 0;
-}
-
 .headerCall svg {
-  flex-shrink: 0;
   width: 15px;
   height: 15px;
   color: var(--color-accent-light, #c6a667);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .headerCall,
-  .headerCallText {
-    transition: none;
-  }
 }
 
 .headerCall:hover,

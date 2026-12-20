@@ -92,7 +92,7 @@ export default function AboutPage() {
                 In Bodhgaya, every building on the Hathiyar estate is a distinct response to the
                 local climate — from grass-clad cave cottages facing the swimming pool and the
                 river Falgu to pine-panelled pyramid cottages, thermally insulated igloo houses,
-                and stilt-built Vertex Villas.
+                and stilt-built timber cottages.
               </p>
               <p className={styles.body}>
                 Extending that same stillness into Jharkhand, Sambodhi Retreat Dhanbad pairs

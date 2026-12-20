@@ -56,7 +56,7 @@ export const LEGACY_REDIRECTS: LegacyRedirect[] = [
   },
   {
     source: '/sambodhi-retreat-bodhgaya-timber-cottages.aspx',
-    destination: '/bodhgaya/accommodations/vertex-villa',
+    destination: '/bodhgaya/accommodations/timber-cottages',
     permanent: true,
   },
   {

@@ -18,32 +18,12 @@ export interface SEOConfiguration {
   noIndex?: boolean;
 }
 
-export interface Gallery3DSettings {
-  frameStyle?: 'large' | 'medium' | 'small';
-  frameFinish?: 'bronze' | 'walnut' | 'matteBlack';
-  orientation?: 'landscape' | 'portrait';
-  featured?: boolean;
-}
-
-export interface GalleryZoneConfig {
-  id: string;
-  label: string;
-  order: number;
-}
-
 export interface MediaAsset extends VerificationMetadata {
-  id?: string;
   src: string;
-  title?: string;
-  description?: string;
   alt: string;
   width?: number;
   height?: number;
   category?: string;
-  zone?: string;
-  order?: number;
-  published?: boolean;
-  display3d?: Gallery3DSettings;
   property?: PropertySlug | 'shared';
 }
 
@@ -159,6 +139,5 @@ export interface Property extends VerificationMetadata {
   experiences: Experience[];
   eventVenues: EventVenue[];
   gallery: MediaAsset[];
-  galleryZones?: GalleryZoneConfig[];
   seo: SEOConfiguration;
 }
