@@ -42,18 +42,18 @@ export function PavilionLighting({ isMobile }: { isMobile: boolean }) {
         />
         <Lightformer
           form="circle"
-          intensity={0.7}
-          color="#5c4a35"
-          scale={[20, 20, 1]}
+          intensity={1.15}
+          color="#b89e78"
+          scale={[22, 22, 1]}
           position={[0, -5, 0]}
           rotation={[-Math.PI / 2, 0, 0]}
         />
       </Environment>
 
-      <ambientLight intensity={0.54} color={PAVILION_PALETTE.ambientSky} />
+      <ambientLight intensity={0.56} color={PAVILION_PALETTE.ambientSky} />
 
       <hemisphereLight
-        args={['#dcebf5', '#524e3b', 0.85]}
+        args={['#dcebf5', '#6b5e47', 0.92]}
       />
 
       {/* Warm golden-hour directional sunlight */}
@@ -99,11 +99,11 @@ export function PavilionLighting({ isMobile }: { isMobile: boolean }) {
 
       {/* Central tree & seating uplight */}
       <pointLight
-        position={[0, 2.2, 0]}
-        intensity={6.5}
-        distance={11}
+        position={[0, 2.25, 0]}
+        intensity={7.2}
+        distance={14}
         decay={2}
-        color="#ffd594"
+        color="#ffd89c"
       />
 
       {/* Warm architectural bay wash lights */}

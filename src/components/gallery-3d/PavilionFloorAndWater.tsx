@@ -359,23 +359,22 @@ export function PavilionFloorAndWater({
       />
 
       {/* Sandstone Curbs & Subtle Amber Edge Strips along Entrance Promenade */}
-      {[-promenadeHalfWidth - 0.04, promenadeHalfWidth + 0.04].map((x, idx) => (
+      {[-promenadeHalfWidth - 0.045, promenadeHalfWidth + 0.045].map((x, idx) => (
         <mesh
           key={`promenade-curb-${idx}`}
-          rotation={[-Math.PI / 2, 0, 0]}
-          position={[x, 0.0165, 14.3]}
-          material={materials.sandstoneDark}
+          position={[x, 0.02, 14.3]}
+          material={materials.entranceSandstoneDark}
         >
-          <planeGeometry args={[0.08, 17.6]} />
+          <boxGeometry args={[0.095, 0.024, 17.6]} />
         </mesh>
       ))}
       {[-promenadeHalfWidth + 0.03, promenadeHalfWidth - 0.03].map((x, idx) => (
         <mesh
           key={`promenade-led-${idx}`}
-          position={[x, 0.0175, 14.3]}
-          material={materials.amberLed}
+          position={[x, 0.017, 14.3]}
+          material={materials.pavilionOculusGlow}
         >
-          <boxGeometry args={[0.026, 0.008, 17.4]} />
+          <boxGeometry args={[0.022, 0.006, 17.4]} />
         </mesh>
       ))}
     </group>

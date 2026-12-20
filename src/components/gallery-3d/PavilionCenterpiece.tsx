@@ -48,22 +48,33 @@ function createCanopySprayGeometry(): THREE.BufferGeometry {
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
-  const angles = [0, Math.PI * 0.34, Math.PI * 0.68];
+  const configs: Array<{ yaw: number; pitch: number; w: number; h: number }> = [
+    { yaw: 0, pitch: 0.14, w: 1.08, h: 0.86 },
+    { yaw: Math.PI * 0.28, pitch: -0.18, w: 1.02, h: 0.82 },
+    { yaw: Math.PI * 0.58, pitch: 0.22, w: 0.98, h: 0.8 },
+    { yaw: Math.PI * 0.84, pitch: -0.12, w: 0.95, h: 0.78 },
+  ];
   let vOff = 0;
 
-  for (const ang of angles) {
-    const c = Math.cos(ang);
-    const s = Math.sin(ang);
-    const w = 1.15;
-    const h = 0.88;
-    const pts: Array<[number, number, number, number, number]> = [
-      [-w * c, -h * 0.4, -w * s, 0, 0],
-      [w * c, -h * 0.4, w * s, 1, 0],
-      [w * 0.85 * c, h * 0.78, w * 0.85 * s, 1, 1],
-      [-w * 0.85 * c, h * 0.78, -w * 0.85 * s, 0, 1],
+  for (const cfg of configs) {
+    const cy = Math.cos(cfg.yaw);
+    const sy = Math.sin(cfg.yaw);
+    const cp = Math.cos(cfg.pitch);
+    const sp = Math.sin(cfg.pitch);
+    const { w, h } = cfg;
+    const rawPts: Array<[number, number, number, number, number]> = [
+      [-w, -h * 0.35, 0, 0, 0],
+      [w, -h * 0.35, 0, 1, 0],
+      [w * 0.84, h * 0.76, 0, 1, 1],
+      [-w * 0.84, h * 0.76, 0, 0, 1],
     ];
-    for (const [x, y, z, u, v] of pts) {
-      positions.push(x, y, z);
+    for (const [lx, ly, lz, u, v] of rawPts) {
+      // Tilt in pitch around X, then rotate by yaw around Y
+      const py = ly * cp - lz * sp;
+      const pz = ly * sp + lz * cp;
+      const wx = lx * cy + pz * sy;
+      const wz = -lx * sy + pz * cy;
+      positions.push(wx, py, wz);
       uvs.push(u, v);
     }
     indices.push(vOff, vOff + 1, vOff + 2, vOff, vOff + 2, vOff + 3);
@@ -80,7 +91,7 @@ function createCanopySprayGeometry(): THREE.BufferGeometry {
 
 function createFernFrondGeometry(): THREE.BufferGeometry {
   const segs = 9;
-  const length = 0.92;
+  const length = 0.76;
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
@@ -88,9 +99,9 @@ function createFernFrondGeometry(): THREE.BufferGeometry {
   for (let i = 0; i <= segs; i += 1) {
     const t = i / segs;
     const z = t * length;
-    const y = Math.sin(t * Math.PI * 0.62) * 0.25 - t * t * 0.3;
-    const halfW = 0.2 * (0.2 + Math.sin(Math.pow(t, 0.5) * Math.PI) * 0.8);
-    positions.push(-halfW, y - 0.025, z, 0, y + 0.01, z, halfW, y - 0.025, z);
+    const y = Math.sin(t * Math.PI * 0.65) * 0.24 - t * t * 0.16;
+    const halfW = 0.17 * (0.2 + Math.sin(Math.pow(t, 0.5) * Math.PI) * 0.8);
+    positions.push(-halfW, y - 0.02, z, 0, y + 0.01, z, halfW, y - 0.02, z);
     uvs.push(0, t, 0.5, t, 1, t);
   }
 
@@ -114,8 +125,8 @@ function createPlanterRockGeometry(seed: number): THREE.BufferGeometry {
   const pos = geo.attributes.position;
   if (pos) {
     const colors = new Float32Array(pos.count * 3);
-    const stone = new THREE.Color('#a8a18e');
-    const moss = new THREE.Color('#5b7c3e');
+    const stone = new THREE.Color('#968d7b');
+    const moss = new THREE.Color('#56733b');
     const tmp = new THREE.Color();
     for (let i = 0; i < pos.count; i += 1) {
       const x = pos.getX(i);
@@ -141,12 +152,60 @@ function createPlanterRockGeometry(seed: number): THREE.BufferGeometry {
 }
 
 /**
+ * Creates a curved, softly beveled cushion arc extruded along Y so it hugs
+ * the circular planter and bench without boxy rectangular edges.
+ */
+function createCurvedArcGeometry(
+  innerR: number,
+  outerR: number,
+  arcSpan: number,
+  height: number,
+  bevel = 0.022,
+  curveSegs = 24
+): THREE.BufferGeometry {
+  const half = arcSpan / 2;
+  const shape = new THREE.Shape();
+  shape.absarc(0, 0, outerR, -half, half, false);
+  shape.lineTo(Math.cos(half) * innerR, Math.sin(half) * innerR);
+  shape.absarc(0, 0, innerR, half, -half, true);
+  shape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: Math.max(0.01, height - bevel * 2),
+    bevelEnabled: true,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 3,
+    curveSegments: curveSegs,
+  });
+  geo.rotateX(-Math.PI / 2);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Creates an open-bottom woven bell lantern shade using LatheGeometry.
+ */
+function createPendantShadeGeometry(radialSegs = 20): THREE.BufferGeometry {
+  const profile = [
+    new THREE.Vector2(0.055, 0.21),
+    new THREE.Vector2(0.115, 0.175),
+    new THREE.Vector2(0.168, 0.1),
+    new THREE.Vector2(0.195, 0.01),
+    new THREE.Vector2(0.188, -0.09),
+    new THREE.Vector2(0.155, -0.165),
+  ];
+  const geo = new THREE.LatheGeometry(profile, radialSegs);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
  * Part 4: Central Garden Pavilion.
- * Features a 2.4m circular sandstone-and-teak seating plinth with recessed
- * warm LED ring, a sculpted multi-limb Banyan/Peepal focal tree with
- * instanced botanical foliage, an open-center circular timber skylight
- * canopy (3.1m..6.2m, 0.8m overhang beyond the 5.4m plaza), 6 walkway-clear
- * timber columns, and woven rattan pendant lanterns.
+ * Features a 2.4m circular sandstone-and-teak slatted seating plinth with
+ * contoured curved resort cushions, an organic multi-tier Banyan/Peepal
+ * focal tree with layered instanced foliage, an open-center circular timber
+ * skylight canopy with bronze joinery brackets, and woven rattan pendant lanterns.
  */
 export function PavilionCenterpiece({
   materials,
@@ -159,6 +218,7 @@ export function PavilionCenterpiece({
 
   const segs = isMobile ? 32 : 56;
   const rafterCount = isMobile ? 30 : 48;
+  const benchSlatCount = isMobile ? 32 : 48;
   const { centerPlinthRadius, centerCanopyInnerRadius, centerCanopyOuterRadius, centerCanopyHeight } =
     PAVILION_DIMS;
 
@@ -179,15 +239,16 @@ export function PavilionCenterpiece({
     []
   );
 
-  // 6 woven rattan pendants centered between the columns
+  // 6 woven rattan pendants balanced around the ring while keeping the front-center
+  // entrance sightline (PI) clear of foreground occlusion.
   const pendantAngles = useMemo(
     () => [
       -Math.PI * 0.73,
       -Math.PI * 0.42,
-      0,
+      -Math.PI * 0.12,
+      Math.PI * 0.12,
       Math.PI * 0.42,
       Math.PI * 0.73,
-      Math.PI,
     ],
     []
   );
@@ -197,39 +258,88 @@ export function PavilionCenterpiece({
     [rafterCount]
   );
 
+  const benchSlats = useMemo(
+    () => Array.from({ length: benchSlatCount }, (_, i) => (i / benchSlatCount) * Math.PI * 2),
+    [benchSlatCount]
+  );
+
+  // Organic asymmetric branching structure that forks naturally above y=2.6m
+  // and passes cleanly through the 3.1m open skylight oculus without colliding
+  // with the 3.1m..6.2m timber pergola rafters.
   const branchSpecs = useMemo(() => {
-    const primaryAngles = [0.2, 1.35, 2.55, 3.7, 4.95, 5.75];
-    return primaryAngles.map((ang, idx) => {
-      const reach = 2.55 + (idx % 2) * 0.55;
-      const topY = 4.95 + (idx % 3) * 0.45;
-      const midX = Math.sin(ang) * (reach * 0.45);
-      const midZ = -Math.cos(ang) * (reach * 0.45);
-      const endX = Math.sin(ang) * reach;
-      const endZ = -Math.cos(ang) * reach;
-      const subAngA = ang + 0.38;
-      const subAngB = ang - 0.35;
+    const specs = [
+      { ang: 0.22, forkY: 2.75, reach: 1.95, topY: 5.55, lean: 0.16 },
+      { ang: 1.28, forkY: 3.05, reach: 2.12, topY: 5.85, lean: -0.14 },
+      { ang: 2.38, forkY: 2.62, reach: 1.88, topY: 5.42, lean: 0.18 },
+      { ang: 3.45, forkY: 3.18, reach: 2.1, topY: 5.95, lean: -0.15 },
+      { ang: 4.52, forkY: 2.85, reach: 2.0, topY: 5.65, lean: 0.13 },
+      { ang: 5.55, forkY: 3.25, reach: 1.82, topY: 6.02, lean: -0.12 },
+    ];
+
+    return specs.map((s, idx) => {
+      const midR = s.reach * 0.48;
+      const midAng = s.ang + s.lean * 0.5;
+      const midX = Math.sin(midAng) * midR;
+      const midZ = -Math.cos(midAng) * midR;
+      const endX = Math.sin(s.ang) * s.reach;
+      const endZ = -Math.cos(s.ang) * s.reach;
+
+      const subAngA = s.ang + 0.34;
+      const subAngB = s.ang - 0.38;
+      const subReachA = s.reach + 0.68 + (idx % 2) * 0.14;
+      const subReachB = s.reach + 0.55 + ((idx + 1) % 2) * 0.16;
+
       return {
-        ang,
-        end: [endX, topY, endZ] as [number, number, number],
+        ang: s.ang,
+        end: [endX, s.topY, endZ] as [number, number, number],
+        subAEnd: [
+          Math.sin(subAngA) * subReachA,
+          s.topY + 0.85,
+          -Math.cos(subAngA) * subReachA,
+        ] as [number, number, number],
+        subBEnd: [
+          Math.sin(subAngB) * subReachB,
+          s.topY + 1.05,
+          -Math.cos(subAngB) * subReachB,
+        ] as [number, number, number],
         primaryPts: [
-          new THREE.Vector3(Math.sin(ang) * 0.14, 2.65 + (idx % 2) * 0.25, -Math.cos(ang) * 0.14),
-          new THREE.Vector3(midX, 3.75 + (idx % 2) * 0.2, midZ),
-          new THREE.Vector3(endX, topY, endZ),
+          new THREE.Vector3(Math.sin(s.ang) * 0.08, s.forkY - 0.25, -Math.cos(s.ang) * 0.08),
+          new THREE.Vector3(Math.sin(s.ang) * 0.42, s.forkY + 0.45, -Math.cos(s.ang) * 0.42),
+          new THREE.Vector3(midX, (s.forkY + s.topY) * 0.52, midZ),
+          new THREE.Vector3(endX, s.topY, endZ),
         ],
         subAPts: [
-          new THREE.Vector3(endX * 0.85, topY - 0.15, endZ * 0.85),
+          new THREE.Vector3(endX * 0.78, s.topY - 0.28, endZ * 0.78),
           new THREE.Vector3(
-            Math.sin(subAngA) * (reach + 0.9),
-            topY + 0.75,
-            -Math.cos(subAngA) * (reach + 0.9)
+            Math.sin(subAngA) * (s.reach + 0.42),
+            s.topY + 0.42,
+            -Math.cos(subAngA) * (s.reach + 0.42)
+          ),
+          new THREE.Vector3(
+            Math.sin(subAngA) * subReachA,
+            s.topY + 0.85,
+            -Math.cos(subAngA) * subReachA
           ),
         ],
         subBPts: [
-          new THREE.Vector3(endX * 0.82, topY - 0.2, endZ * 0.82),
+          new THREE.Vector3(endX * 0.84, s.topY - 0.16, endZ * 0.84),
           new THREE.Vector3(
-            Math.sin(subAngB) * (reach + 0.75),
-            topY + 0.95,
-            -Math.cos(subAngB) * (reach + 0.75)
+            Math.sin(subAngB) * (s.reach + 0.35),
+            s.topY + 0.55,
+            -Math.cos(subAngB) * (s.reach + 0.35)
+          ),
+          new THREE.Vector3(
+            Math.sin(subAngB) * subReachB,
+            s.topY + 1.05,
+            -Math.cos(subAngB) * subReachB
+          ),
+        ],
+        twigPts: [
+          new THREE.Vector3(endX * 0.92, s.topY - 0.05, endZ * 0.92),
+          new THREE.Vector3(
+            Math.sin(s.ang + 0.08) * (s.reach + 0.55),
+            s.topY + 0.65,
+            -Math.cos(s.ang + 0.08) * (s.reach + 0.55)
           ),
         ],
       };
@@ -237,41 +347,56 @@ export function PavilionCenterpiece({
   }, []);
 
   const geometries = useMemo(() => {
+    // Organic trunk that continues smoothly into a central upper leader (no flat stump cap)
     const mainTrunk = createTaperedLimbGeometry(
       [
-        new THREE.Vector3(0, 0.55, 0),
-        new THREE.Vector3(0.12, 1.55, -0.06),
-        new THREE.Vector3(-0.08, 2.55, 0.08),
-        new THREE.Vector3(0.04, 3.45, -0.02),
+        new THREE.Vector3(0, 0.52, 0),
+        new THREE.Vector3(0.09, 1.35, -0.05),
+        new THREE.Vector3(-0.07, 2.25, 0.07),
+        new THREE.Vector3(0.04, 3.15, -0.02),
+        new THREE.Vector3(-0.05, 4.15, 0.04),
+        new THREE.Vector3(0.06, 5.25, -0.03),
       ],
-      0.46,
-      0.24,
-      18,
+      0.42,
+      0.055,
+      24,
       12
     );
-    const buttressRoots = [0.4, 1.9, 3.5, 5.0].map((ang) =>
+
+    const buttressRoots = [0.35, 1.55, 2.85, 4.15, 5.45].map((ang, idx) =>
       createTaperedLimbGeometry(
         [
-          new THREE.Vector3(Math.sin(ang) * 0.25, 1.75, -Math.cos(ang) * 0.25),
-          new THREE.Vector3(Math.sin(ang) * 0.52, 1.15, -Math.cos(ang) * 0.52),
-          new THREE.Vector3(Math.sin(ang) * 0.82, 0.68, -Math.cos(ang) * 0.82),
+          new THREE.Vector3(Math.sin(ang) * 0.2, 1.65 + (idx % 2) * 0.15, -Math.cos(ang) * 0.2),
+          new THREE.Vector3(Math.sin(ang) * 0.44, 1.12, -Math.cos(ang) * 0.44),
+          new THREE.Vector3(
+            Math.sin(ang + 0.08) * (0.76 + (idx % 2) * 0.1),
+            0.66,
+            -Math.cos(ang + 0.08) * (0.76 + (idx % 2) * 0.1)
+          ),
         ],
-        0.14,
-        0.07,
-        10,
+        0.13,
+        0.045,
+        12,
         7
       )
     );
+
     const primaryLimbs = branchSpecs.map((b) =>
-      createTaperedLimbGeometry(b.primaryPts, 0.19, 0.09, 12, 8)
+      createTaperedLimbGeometry(b.primaryPts, 0.145, 0.052, 16, 9)
     );
     const secondaryLimbs = branchSpecs.flatMap((b) => [
-      createTaperedLimbGeometry(b.subAPts, 0.09, 0.04, 8, 6),
-      createTaperedLimbGeometry(b.subBPts, 0.085, 0.035, 8, 6),
+      createTaperedLimbGeometry(b.subAPts, 0.065, 0.018, 10, 7),
+      createTaperedLimbGeometry(b.subBPts, 0.06, 0.016, 10, 7),
+      createTaperedLimbGeometry(b.twigPts, 0.045, 0.014, 8, 6),
     ]);
+
     const canopySpray = createCanopySprayGeometry();
     const fernFrond = createFernFrondGeometry();
     const rock = createPlanterRockGeometry(2.7);
+    const seatCushionArc = createCurvedArcGeometry(1.72, 2.26, Math.PI * 0.42, 0.075, 0.02, 24);
+    const backCushionArc = createCurvedArcGeometry(1.66, 1.81, Math.PI * 0.4, 0.28, 0.028, 24);
+    const pendantShade = createPendantShadeGeometry(isMobile ? 16 : 22);
+
     return {
       mainTrunk,
       buttressRoots,
@@ -280,8 +405,11 @@ export function PavilionCenterpiece({
       canopySpray,
       fernFrond,
       rock,
+      seatCushionArc,
+      backCushionArc,
+      pendantShade,
     };
-  }, [branchSpecs]);
+  }, [branchSpecs, isMobile]);
 
   useEffect(() => {
     return () => {
@@ -292,6 +420,9 @@ export function PavilionCenterpiece({
       geometries.canopySpray.dispose();
       geometries.fernFrond.dispose();
       geometries.rock.dispose();
+      geometries.seatCushionArc.dispose();
+      geometries.backCushionArc.dispose();
+      geometries.pendantShade.dispose();
     };
   }, [geometries]);
 
@@ -302,48 +433,50 @@ export function PavilionCenterpiece({
       rot: [number, number, number];
       tint: string;
     }> = [];
-    const tints = ['#8cab6e', '#9eb878', '#78985c', '#a9c082'];
-    const spraysPerBranch = isMobile ? 9 : 15;
+    const tints = ['#7c9b5d', '#8dab6b', '#6b8b4f', '#9cb878', '#5e7f46'];
+    const spraysPerBranch = isMobile ? 12 : 18;
 
     branchSpecs.forEach((branch, bIdx) => {
+      const anchors = [branch.end, branch.subAEnd, branch.subBEnd];
       for (let s = 0; s < spraysPerBranch; s += 1) {
-        const seed = bIdx * 43 + s * 17;
+        const seed = bIdx * 53 + s * 19;
+        const anchor = anchors[s % anchors.length]!;
         const ang = seeded(seed + 1) * Math.PI * 2;
-        const rad = 0.25 + seeded(seed + 2) * 1.45;
+        const rad = 0.12 + seeded(seed + 2) * 0.82;
         items.push({
           pos: [
-            branch.end[0] + Math.cos(ang) * rad,
-            branch.end[1] + 0.35 + seeded(seed + 3) * 1.65,
-            branch.end[2] + Math.sin(ang) * rad,
+            anchor[0] + Math.cos(ang) * rad,
+            Math.max(5.55, anchor[1] + 0.25) + seeded(seed + 3) * 1.05,
+            anchor[2] + Math.sin(ang) * rad,
           ],
-          scale: 0.92 + seeded(seed + 4) * 0.58,
+          scale: 0.68 + seeded(seed + 4) * 0.42,
           rot: [
-            (seeded(seed + 5) - 0.5) * 0.45,
+            (seeded(seed + 5) - 0.5) * 0.55,
             seeded(seed + 6) * Math.PI * 2,
-            (seeded(seed + 7) - 0.5) * 0.45,
+            (seeded(seed + 7) - 0.5) * 0.55,
           ],
           tint: tints[(bIdx + s) % tints.length]!,
         });
       }
     });
 
-    // Central upper crown sprays filling the skylight center naturally
+    // Upper central crown sprays filling the skylight oculus organically
     const centerCount = isMobile ? 12 : 20;
     for (let i = 0; i < centerCount; i += 1) {
       const seed = 900 + i * 23;
       const ang = seeded(seed + 1) * Math.PI * 2;
-      const rad = seeded(seed + 2) * 1.65;
+      const rad = seeded(seed + 2) * 1.35;
       items.push({
         pos: [
           Math.cos(ang) * rad,
-          5.75 + seeded(seed + 3) * 1.55,
+          5.75 + seeded(seed + 3) * 1.75,
           Math.sin(ang) * rad,
         ],
-        scale: 1.0 + seeded(seed + 4) * 0.55,
+        scale: 0.74 + seeded(seed + 4) * 0.44,
         rot: [
-          (seeded(seed + 5) - 0.5) * 0.4,
+          (seeded(seed + 5) - 0.5) * 0.45,
           seeded(seed + 6) * Math.PI * 2,
-          (seeded(seed + 7) - 0.5) * 0.4,
+          (seeded(seed + 7) - 0.5) * 0.45,
         ],
         tint: tints[i % tints.length]!,
       });
@@ -370,95 +503,138 @@ export function PavilionCenterpiece({
     }
   }, [canopyInstances]);
 
-  const cushionAngles = useMemo(
-    () => [
-      -0.32, -0.05, 0.22,
-      Math.PI * 0.52, Math.PI * 0.78, Math.PI * 1.05,
-      Math.PI * 1.38, Math.PI * 1.62, Math.PI * 1.88,
-    ],
+  // 3 balanced curved resort lounge bays around the circular bench
+  const seatingBayAngles = useMemo(
+    () => [Math.PI * 0.5, Math.PI * 1.16, Math.PI * 1.84],
     []
   );
 
+  // Planter ferns kept compact & tucked well inside the 1.61m planter rim
   const planterFerns = useMemo(
     () =>
-      Array.from({ length: isMobile ? 6 : 9 }, (_, i) => {
-        const ang = (i / (isMobile ? 6 : 9)) * Math.PI * 2 + 0.25;
-        const r = 1.08 + (i % 2) * 0.14;
+      Array.from({ length: isMobile ? 6 : 8 }, (_, i) => {
+        const ang = (i / (isMobile ? 6 : 8)) * Math.PI * 2 + 0.3;
+        const r = 0.84 + (i % 2) * 0.14;
         return {
-          pos: [Math.sin(ang) * r, 0.74, -Math.cos(ang) * r] as [number, number, number],
+          pos: [Math.sin(ang) * r, 0.77, -Math.cos(ang) * r] as [number, number, number],
           rotY: ang,
-          scale: 0.78 + (i % 3) * 0.12,
+          scale: 0.54 + (i % 3) * 0.06,
         };
       }),
     [isMobile]
   );
 
   const fernLeafCount = isMobile ? 6 : 8;
+  const pendantRibs = useMemo(
+    () => Array.from({ length: isMobile ? 8 : 10 }, (_, i) => (i / (isMobile ? 8 : 10)) * Math.PI * 2),
+    [isMobile]
+  );
 
   return (
     <group>
-      {/* 1. Circular Sandstone Planter & Teak Seating Plinth (r = 2.4m) */}
+      {/* 1. Circular Sandstone Planter & Curved Teak Slatted Seating Plinth (r = 2.4m) */}
       <group>
-        {/* Lower sandstone stone-clad plinth base */}
-        <mesh position={[0, 0.22, 0]} material={materials.sandstoneDark}>
+        {/* Lower sandstone plinth base */}
+        <mesh position={[0, 0.21, 0]} material={materials.pavilionPlanterStone}>
           <cylinderGeometry
-            args={[centerPlinthRadius - 0.04, centerPlinthRadius + 0.04, 0.44, segs]}
+            args={[centerPlinthRadius - 0.05, centerPlinthRadius + 0.03, 0.42, segs]}
           />
         </mesh>
 
-        {/* Warm recessed under-bench amber LED halo */}
+        {/* Recessed bronze shadow reveal & soft warm under-bench LED wash */}
+        <mesh position={[0, 0.02, 0]} material={materials.pavilionBronze}>
+          <cylinderGeometry
+            args={[centerPlinthRadius - 0.03, centerPlinthRadius - 0.03, 0.04, segs]}
+          />
+        </mesh>
         <mesh
           rotation={[-Math.PI / 2, 0, 0]}
-          position={[0, 0.025, 0]}
-          material={materials.amberLed}
+          position={[0, 0.018, 0]}
+          material={materials.pavilionOculusGlow}
         >
-          <ringGeometry args={[centerPlinthRadius + 0.04, centerPlinthRadius + 0.14, segs]} />
+          <ringGeometry args={[centerPlinthRadius + 0.02, centerPlinthRadius + 0.08, segs]} />
         </mesh>
 
-        {/* Teak slatted bench seat surface */}
-        <mesh position={[0, 0.47, 0]} material={materials.teakWood}>
+        {/* Teak circular bench deck with bullnose rim & radial joinery slats */}
+        <mesh position={[0, 0.448, 0]} material={materials.pavilionTeak}>
           <cylinderGeometry
-            args={[centerPlinthRadius + 0.06, centerPlinthRadius + 0.04, 0.07, segs]}
+            args={[centerPlinthRadius + 0.03, centerPlinthRadius + 0.01, 0.056, segs]}
           />
         </mesh>
-
-        {/* Inner circular sandstone planter wall */}
-        <mesh position={[0, 0.56, 0]} material={materials.sandstoneWall}>
-          <cylinderGeometry args={[1.64, 1.7, 0.56, segs]} />
-        </mesh>
-
-        {/* Sandstone planter rim cap */}
         <mesh
           rotation={[Math.PI / 2, 0, 0]}
-          position={[0, 0.84, 0]}
-          material={materials.sandstoneDark}
+          position={[0, 0.452, 0]}
+          material={materials.pavilionTeak}
         >
-          <torusGeometry args={[1.64, 0.055, 8, segs]} />
+          <torusGeometry args={[centerPlinthRadius + 0.035, 0.032, 10, segs]} />
+        </mesh>
+        {benchSlats.map((angle, idx) => (
+          <mesh
+            key={`bench-slat-${idx}`}
+            position={[Math.sin(angle) * 2.04, 0.478, -Math.cos(angle) * 2.04]}
+            rotation={[0, -angle, 0]}
+            material={materials.pavilionWalnut}
+          >
+            <boxGeometry args={[0.016, 0.008, 0.72]} />
+          </mesh>
+        ))}
+
+        {/* Inner circular sandstone planter wall & stepped coping rim */}
+        <mesh position={[0, 0.64, 0]} material={materials.pavilionSandstone}>
+          <cylinderGeometry args={[1.6, 1.66, 0.44, segs]} />
+        </mesh>
+        <mesh position={[0, 0.82, 0]} material={materials.pavilionBronze}>
+          <cylinderGeometry args={[1.62, 1.62, 0.022, segs]} />
+        </mesh>
+        <mesh
+          rotation={[Math.PI / 2, 0, 0]}
+          position={[0, 0.88, 0]}
+          material={materials.pavilionPlanterStone}
+        >
+          <torusGeometry args={[1.6, 0.052, 10, segs]} />
         </mesh>
 
-        {/* Recessed loamy soil bed inside planter */}
+        {/* Recessed rich loamy soil bed inside planter */}
         <mesh
           rotation={[-Math.PI / 2, 0, 0]}
-          position={[0, 0.74, 0]}
-          material={materials.gardenGround}
+          position={[0, 0.77, 0]}
+          material={materials.pavilionSoil}
         >
-          <circleGeometry args={[1.58, segs]} />
+          <circleGeometry args={[1.55, segs]} />
         </mesh>
 
-        {/* Cream backrest cushions grouped around the circular bench */}
-        {cushionAngles.map((angle, idx) => {
-          const r = 1.84;
-          return (
+        {/* Curved contoured resort lounge cushions & bolsters */}
+        {seatingBayAngles.map((bayAngle, idx) => (
+          <group key={`seating-bay-${idx}`} rotation={[0, bayAngle, 0]}>
             <mesh
-              key={`center-cushion-${idx}`}
-              position={[Math.sin(angle) * r, 0.68, -Math.cos(angle) * r]}
-              rotation={[-0.2, -angle, 0]}
-              material={materials.creamCushion}
-            >
-              <boxGeometry args={[0.48, 0.34, 0.14]} />
-            </mesh>
-          );
-        })}
+              position={[0, 0.495, 0]}
+              geometry={geometries.seatCushionArc}
+              material={materials.pavilionCushion}
+            />
+            <mesh
+              position={[0, 0.56, 0]}
+              geometry={geometries.backCushionArc}
+              material={materials.pavilionCushion}
+            />
+            {[-0.24, 0.24].map((offsetAng, bIdx) => {
+              const bolsterR = 1.9;
+              return (
+                <mesh
+                  key={`bolster-${idx}-${bIdx}`}
+                  position={[
+                    Math.cos(offsetAng) * bolsterR,
+                    0.59,
+                    -Math.sin(offsetAng) * bolsterR,
+                  ]}
+                  rotation={[Math.PI / 2, 0, offsetAng]}
+                  material={materials.pavilionWalnut}
+                >
+                  <capsuleGeometry args={[0.065, 0.16, 6, 10]} />
+                </mesh>
+              );
+            })}
+          </group>
+        ))}
       </group>
 
       {/* 2. Signature Banyan / Peepal Focal Tree & Planter Ferns */}
@@ -480,7 +656,7 @@ export function PavilionCenterpiece({
           args={[geometries.canopySpray, materials.canopyFoliage, canopyInstances.length]}
         />
 
-        {/* Feathered ferns & mossy stones nestled in the planter bed */}
+        {/* Compact ferns & mossy stones nestled inside the planter bed */}
         {planterFerns.map((fern, idx) => (
           <group
             key={`planter-fern-${idx}`}
@@ -490,11 +666,11 @@ export function PavilionCenterpiece({
           >
             {Array.from({ length: fernLeafCount }, (_, fIdx) => {
               const ang = (fIdx / fernLeafCount) * Math.PI * 2;
-              const tilt = 0.15 + (fIdx % 3) * 0.16;
+              const tilt = 0.42 + (fIdx % 3) * 0.16;
               return (
                 <mesh
                   key={`p-fern-leaf-${fIdx}`}
-                  position={[0, 0.06, 0]}
+                  position={[0, 0.04, 0]}
                   rotation={[-tilt, ang, 0]}
                   geometry={geometries.fernFrond}
                   material={materials.fernFrond}
@@ -504,11 +680,11 @@ export function PavilionCenterpiece({
           </group>
         ))}
 
-        {[0.8, 2.4, 4.1, 5.5].map((ang, idx) => (
+        {[0.8, 2.35, 3.9, 5.2].map((ang, idx) => (
           <mesh
             key={`planter-rock-${idx}`}
-            position={[Math.sin(ang) * 1.18, 0.78, -Math.cos(ang) * 1.18]}
-            scale={[0.28, 0.2, 0.24]}
+            position={[Math.sin(ang) * 1.06, 0.8, -Math.cos(ang) * 1.06]}
+            scale={[0.24, 0.17, 0.21]}
             rotation={[0, ang, 0]}
             geometry={geometries.rock}
             material={materials.mossRock}
@@ -516,37 +692,37 @@ export function PavilionCenterpiece({
         ))}
       </group>
 
-      {/* 3. Circular Skylight Timber Canopy, 6 Walkway-Clear Columns & Rattan Pendants */}
+      {/* 3. Circular Skylight Timber Canopy, 6 Walkway-Clear Columns & Woven Rattan Pendants */}
       <group position={[0, centerCanopyHeight, 0]}>
         {/* Inner & outer dark walnut ring beams + mid purlin */}
-        <mesh rotation={[Math.PI / 2, 0, 0]} material={materials.darkWalnut}>
-          <torusGeometry args={[centerCanopyInnerRadius, 0.13, 10, segs]} />
+        <mesh rotation={[Math.PI / 2, 0, 0]} material={materials.pavilionWalnut}>
+          <torusGeometry args={[centerCanopyInnerRadius, 0.125, 12, segs]} />
         </mesh>
-        <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.04, 0]} material={materials.darkWalnut}>
-          <torusGeometry args={[canopyMidR, 0.09, 8, segs]} />
+        <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.045, 0]} material={materials.pavilionWalnut}>
+          <torusGeometry args={[canopyMidR, 0.085, 10, segs]} />
         </mesh>
-        <mesh rotation={[Math.PI / 2, 0, 0]} material={materials.darkWalnut}>
-          <torusGeometry args={[centerCanopyOuterRadius, 0.15, 10, segs]} />
-        </mesh>
-
-        {/* Warm recessed amber LED skylight halo */}
-        <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.09, 0]} material={materials.amberLed}>
-          <torusGeometry args={[centerCanopyInnerRadius + 0.09, 0.028, 6, segs]} />
+        <mesh rotation={[Math.PI / 2, 0, 0]} material={materials.pavilionWalnut}>
+          <torusGeometry args={[centerCanopyOuterRadius, 0.145, 12, segs]} />
         </mesh>
 
-        {/* Radial teak rafters spanning 3.1m..6.2m (0.8m overhang beyond 5.4m plaza) */}
+        {/* Subtle recessed warm LED skylight halo tucked inside inner ring */}
+        <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.095, 0]} material={materials.pavilionOculusGlow}>
+          <torusGeometry args={[centerCanopyInnerRadius + 0.05, 0.018, 6, segs]} />
+        </mesh>
+
+        {/* Radial teak rafters spanning 3.1m..6.2m */}
         {rafters.map((angle, idx) => (
           <mesh
             key={`center-rafter-${idx}`}
-            position={[Math.sin(angle) * canopyMidR, 0.07, -Math.cos(angle) * canopyMidR]}
+            position={[Math.sin(angle) * canopyMidR, 0.08, -Math.cos(angle) * canopyMidR]}
             rotation={[0, -angle, 0]}
-            material={materials.teakWood}
+            material={materials.pavilionTeak}
           >
-            <boxGeometry args={[0.075, 0.13, canopySpan + 0.18]} />
+            <boxGeometry args={[0.072, 0.125, canopySpan + 0.22]} />
           </mesh>
         ))}
 
-        {/* 6 Supporting timber columns at r=5.65m (clear of radial connectors & entrance) */}
+        {/* 6 Supporting timber columns at r=5.65m with bronze joinery brackets */}
         {columnAngles.map((angle, idx) => {
           const colR = 5.65;
           return (
@@ -554,47 +730,84 @@ export function PavilionCenterpiece({
               key={`center-col-${idx}`}
               position={[Math.sin(angle) * colR, -centerCanopyHeight / 2, -Math.cos(angle) * colR]}
             >
-              <mesh material={materials.teakWood}>
-                <cylinderGeometry args={[0.13, 0.155, centerCanopyHeight, 12]} />
+              <mesh material={materials.pavilionTeak}>
+                <cylinderGeometry args={[0.125, 0.15, centerCanopyHeight, 14]} />
+              </mesh>
+              {/* Top capital & bronze collar bracket connecting to outer ring beam */}
+              <mesh
+                position={[0, centerCanopyHeight / 2 - 0.12, 0]}
+                material={materials.pavilionBronze}
+              >
+                <cylinderGeometry args={[0.155, 0.135, 0.14, 14]} />
               </mesh>
               <mesh
-                position={[0, -centerCanopyHeight / 2 + 0.26, 0]}
-                material={materials.sandstoneDark}
+                position={[0, centerCanopyHeight / 2 - 0.02, 0]}
+                material={materials.pavilionWalnut}
               >
-                <cylinderGeometry args={[0.22, 0.25, 0.52, 12]} />
+                <cylinderGeometry args={[0.18, 0.16, 0.08, 14]} />
+              </mesh>
+              {/* Sandstone column plinth & bronze base shoe */}
+              <mesh
+                position={[0, -centerCanopyHeight / 2 + 0.26, 0]}
+                material={materials.pavilionPlanterStone}
+              >
+                <cylinderGeometry args={[0.21, 0.24, 0.52, 14]} />
               </mesh>
               <mesh
                 position={[0, -centerCanopyHeight / 2 + 0.54, 0]}
-                material={materials.antiqueBronze}
+                material={materials.pavilionBronze}
               >
-                <cylinderGeometry args={[0.18, 0.19, 0.05, 12]} />
+                <cylinderGeometry args={[0.175, 0.185, 0.05, 14]} />
               </mesh>
             </group>
           );
         })}
 
-        {/* 6 Woven Rattan Pendant Lanterns */}
+        {/* 6 Architectural Woven Rattan / Bamboo Pendant Lanterns */}
         {pendantAngles.map((angle, idx) => (
           <group
             key={`pendant-${idx}`}
-            position={[Math.sin(angle) * canopyMidR, -0.72, -Math.cos(angle) * canopyMidR]}
+            position={[Math.sin(angle) * canopyMidR, -0.58, -Math.cos(angle) * canopyMidR]}
           >
-            <mesh position={[0, 0.38, 0]} material={materials.darkWalnut}>
-              <cylinderGeometry args={[0.014, 0.014, 0.74, 6]} />
+            {/* Bronze ceiling canopy rose & suspension cord */}
+            <mesh position={[0, 0.61, 0]} material={materials.pavilionBronze}>
+              <cylinderGeometry args={[0.045, 0.055, 0.035, 12]} />
             </mesh>
-            <mesh material={materials.rattan}>
-              <sphereGeometry args={[0.25, 14, 10]} />
+            <mesh position={[0, 0.4, 0]} material={materials.pavilionBronze}>
+              <cylinderGeometry args={[0.009, 0.009, 0.42, 6]} />
             </mesh>
-            <mesh material={materials.amberLed}>
-              <sphereGeometry args={[0.11, 10, 8]} />
+            {/* Top bronze socket cap */}
+            <mesh position={[0, 0.215, 0]} material={materials.pavilionBronze}>
+              <cylinderGeometry args={[0.058, 0.068, 0.045, 12]} />
+            </mesh>
+            {/* Woven rattan bell shade */}
+            <mesh geometry={geometries.pendantShade} material={materials.pavilionRattan} />
+            {/* Bottom woven rim ring */}
+            <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.165, 0]} material={materials.pavilionWalnut}>
+              <torusGeometry args={[0.155, 0.012, 6, 18]} />
+            </mesh>
+            {/* Exterior vertical bamboo ribs for artisanal silhouette */}
+            {pendantRibs.map((ribAng, rIdx) => (
+              <mesh
+                key={`rib-${idx}-${rIdx}`}
+                position={[Math.sin(ribAng) * 0.182, 0.02, -Math.cos(ribAng) * 0.182]}
+                rotation={[0, -ribAng, 0]}
+                material={materials.pavilionWalnut}
+              >
+                <boxGeometry args={[0.01, 0.34, 0.012]} />
+              </mesh>
+            ))}
+            {/* Warm frosted inner diffuser core */}
+            <mesh position={[0, 0.01, 0]} material={materials.pavilionLanternGlow}>
+              <cylinderGeometry args={[0.058, 0.072, 0.16, 12]} />
             </mesh>
             {!isMobile && idx % 2 === 0 ? (
               <pointLight
-                position={[0, -0.1, 0]}
-                intensity={2.4}
-                distance={7.5}
+                position={[0, -0.08, 0]}
+                intensity={1.55}
+                distance={6.5}
                 decay={2}
-                color="#ffd28a"
+                color="#ffd08a"
               />
             ) : null}
           </group>

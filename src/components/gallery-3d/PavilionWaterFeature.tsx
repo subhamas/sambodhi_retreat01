@@ -303,8 +303,8 @@ export function PavilionWaterFeature({
   ];
 
   const lanternPositions: Array<[number, number]> = [
-    [-2.82, 16.0],
-    [2.82, 16.0],
+    [-2.94, 16.0],
+    [2.94, 16.0],
     [-2.74, 10.6],
     [2.74, 10.6],
   ];
@@ -492,14 +492,23 @@ export function PavilionWaterFeature({
       {/* 2. Warm Pathway Bollard Lanterns */}
       {lanternPositions.map(([lx, lz], idx) => (
         <group key={`pathway-lantern-${idx}`} position={[lx, 0, lz]}>
-          <mesh position={[0, 0.04, 0]} material={materials.darkWalnut}>
-            <boxGeometry args={[0.3, 0.08, 0.3]} />
+          {/* Stepped sandstone plinth & bronze collar */}
+          <mesh position={[0, 0.035, 0]} material={materials.entranceSandstone}>
+            <boxGeometry args={[0.32, 0.07, 0.32]} />
           </mesh>
-          <mesh position={[0, 0.28, 0]} material={materials.amberLed}>
-            <boxGeometry args={[0.17, 0.38, 0.17]} />
+          <mesh position={[0, 0.085, 0]} material={materials.entranceBronze}>
+            <boxGeometry args={[0.25, 0.03, 0.25]} />
           </mesh>
-          <mesh position={[0, 0.49, 0]} material={materials.darkWalnut}>
-            <boxGeometry args={[0.26, 0.06, 0.26]} />
+          {/* Warm frosted amber diffuser */}
+          <mesh position={[0, 0.29, 0]} material={materials.entranceLanternGlow}>
+            <boxGeometry args={[0.15, 0.36, 0.15]} />
+          </mesh>
+          {/* Stepped walnut & bronze lantern roof */}
+          <mesh position={[0, 0.49, 0]} material={materials.entranceWalnut}>
+            <boxGeometry args={[0.26, 0.045, 0.26]} />
+          </mesh>
+          <mesh position={[0, 0.525, 0]} material={materials.entranceBronze}>
+            <boxGeometry args={[0.18, 0.025, 0.18]} />
           </mesh>
           {[
             [-0.095, -0.095],
@@ -509,19 +518,19 @@ export function PavilionWaterFeature({
           ].map(([px, pz], pIdx) => (
             <mesh
               key={`post-${pIdx}`}
-              position={[px!, 0.28, pz!]}
-              material={materials.darkWalnut}
+              position={[px!, 0.29, pz!]}
+              material={materials.entranceBronze}
             >
-              <boxGeometry args={[0.03, 0.4, 0.03]} />
+              <boxGeometry args={[0.026, 0.38, 0.026]} />
             </mesh>
           ))}
           {!isMobile && idx < 2 ? (
             <pointLight
               position={[0, 0.35, 0]}
-              intensity={2.1}
-              distance={5.8}
+              intensity={1.55}
+              distance={5.2}
               decay={2}
-              color="#ffd28a"
+              color="#ffd08a"
             />
           ) : null}
         </group>

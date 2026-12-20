@@ -59,7 +59,7 @@ export interface ExhibitionZoneSpec {
 export const EXHIBITION_ZONES: readonly ExhibitionZoneSpec[] = [
   {
     id: 'grounds',
-    label: 'Stay Collection',
+    label: 'Grounds & Gardens',
     centerAngle: -Math.PI * 0.44,
     phiStart: -Math.PI * 0.62,
     phiEnd: -Math.PI * 0.26,
@@ -72,7 +72,7 @@ export const EXHIBITION_ZONES: readonly ExhibitionZoneSpec[] = [
   },
   {
     id: 'cottages',
-    label: 'Experiences',
+    label: 'Cottages & Stays',
     centerAngle: -Math.PI * 0.14,
     phiStart: -Math.PI * 0.24,
     phiEnd: -Math.PI * 0.04,
@@ -85,7 +85,7 @@ export const EXHIBITION_ZONES: readonly ExhibitionZoneSpec[] = [
   },
   {
     id: 'dining',
-    label: 'Dining & Cuisine',
+    label: 'Dining & Lounge',
     centerAngle: Math.PI * 0.14,
     phiStart: Math.PI * 0.04,
     phiEnd: Math.PI * 0.24,
@@ -98,7 +98,7 @@ export const EXHIBITION_ZONES: readonly ExhibitionZoneSpec[] = [
   },
   {
     id: 'events',
-    label: 'Celebrations',
+    label: 'Venues & Gatherings',
     centerAngle: Math.PI * 0.44,
     phiStart: Math.PI * 0.26,
     phiEnd: Math.PI * 0.62,
@@ -111,52 +111,116 @@ export const EXHIBITION_ZONES: readonly ExhibitionZoneSpec[] = [
   },
 ];
 
+export type CameraSection = 'gallery' | 'pavilion';
+
 export interface CameraPreset {
   id: string;
   label: string;
+  section: CameraSection;
   position: [number, number, number];
   lookAt: [number, number, number];
 }
 
-export const CAMERA_PRESETS: readonly CameraPreset[] = [
+function polarPoint(angle: number, radius: number, y: number): [number, number, number] {
+  return [
+    Number((Math.sin(angle) * radius).toFixed(2)),
+    y,
+    Number((-Math.cos(angle) * radius).toFixed(2)),
+  ];
+}
+
+export const GALLERY_CAMERA_PRESETS: readonly CameraPreset[] = [
   {
-    id: 'front',
-    label: 'Front View',
-    position: [0, 2.45, 24.8],
-    lookAt: [0, 2.2, 13.8],
+    id: 'gallery-overview',
+    label: 'Gallery Overview',
+    section: 'gallery',
+    position: [0, 10.6, 14.5],
+    lookAt: [0, 1.45, -3.2],
   },
   {
-    id: 'left34',
-    label: 'Left 3/4 View',
-    position: [-7.6, 2.9, 22.8],
-    lookAt: [0, 2.2, 13.6],
+    id: 'gallery-top',
+    label: 'Gallery Top-Down',
+    section: 'gallery',
+    position: [0, 33.0, -1.5],
+    lookAt: [0, 0.2, -2.5],
   },
   {
-    id: 'right34',
-    label: 'Right 3/4 View',
-    position: [7.6, 2.9, 22.8],
-    lookAt: [0, 2.2, 13.6],
+    id: 'zone-grounds',
+    label: 'Grounds & Gardens',
+    section: 'gallery',
+    position: polarPoint(-Math.PI * 0.44, 3.35, 2.05),
+    lookAt: polarPoint(-Math.PI * 0.44, 12.0, 2.15),
   },
   {
-    id: 'side',
-    label: 'Side Elevation',
-    position: [-12.2, 2.45, 13.8],
-    lookAt: [0, 2.35, 13.8],
+    id: 'zone-cottages',
+    label: 'Cottages & Stays',
+    section: 'gallery',
+    position: polarPoint(-Math.PI * 0.14, 4.4, 2.05),
+    lookAt: polarPoint(-Math.PI * 0.14, 12.0, 2.15),
   },
   {
-    id: 'aerial',
-    label: 'Top-Down Aerial',
-    position: [0, 20.5, 15.2],
-    lookAt: [0, 0.5, 12.2],
+    id: 'zone-dining',
+    label: 'Dining & Lounge',
+    section: 'gallery',
+    position: polarPoint(Math.PI * 0.14, 4.4, 2.05),
+    lookAt: polarPoint(Math.PI * 0.14, 12.0, 2.15),
   },
   {
-    id: 'interior',
-    label: 'Central Pavilion',
-    position: [0, 2.15, 8.2],
-    lookAt: [0, 2.45, 0],
+    id: 'zone-events',
+    label: 'Venues & Gatherings',
+    section: 'gallery',
+    position: polarPoint(Math.PI * 0.44, 3.35, 2.05),
+    lookAt: polarPoint(Math.PI * 0.44, 12.0, 2.15),
   },
 ];
 
-export const CAMERA_START: CameraPreset = CAMERA_PRESETS[0]!;
+const PAVILION_SIDE_R = 10.8;
+const PAVILION_SIDE_Y = 2.05;
+const PAVILION_LOOK_Y = 2.65;
+
+export const PAVILION_CAMERA_PRESETS: readonly CameraPreset[] = [
+  {
+    id: 'pavilion-front',
+    label: 'Front View',
+    section: 'pavilion',
+    position: [0, PAVILION_SIDE_Y, PAVILION_SIDE_R],
+    lookAt: [0, PAVILION_LOOK_Y, 0],
+  },
+  {
+    id: 'pavilion-right',
+    label: 'Right View',
+    section: 'pavilion',
+    position: [PAVILION_SIDE_R, PAVILION_SIDE_Y, 0],
+    lookAt: [0, PAVILION_LOOK_Y, 0],
+  },
+  {
+    id: 'pavilion-back',
+    label: 'Back View',
+    section: 'pavilion',
+    position: [0, PAVILION_SIDE_Y, -PAVILION_SIDE_R],
+    lookAt: [0, PAVILION_LOOK_Y, 0],
+  },
+  {
+    id: 'pavilion-left',
+    label: 'Left View',
+    section: 'pavilion',
+    position: [-PAVILION_SIDE_R, PAVILION_SIDE_Y, 0],
+    lookAt: [0, PAVILION_LOOK_Y, 0],
+  },
+  {
+    id: 'pavilion-top',
+    label: 'Top-Down View',
+    section: 'pavilion',
+    position: [0, 22.5, 0.4],
+    lookAt: [0, 0.4, 0],
+  },
+];
+
+export const CAMERA_PRESETS: readonly CameraPreset[] = [
+  ...GALLERY_CAMERA_PRESETS,
+  ...PAVILION_CAMERA_PRESETS,
+];
+
+export const CAMERA_START: CameraPreset = GALLERY_CAMERA_PRESETS[0]!;
 
 export type PavilionLocation = PropertySlug;

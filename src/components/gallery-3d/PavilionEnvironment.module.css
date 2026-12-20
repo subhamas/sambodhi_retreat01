@@ -34,6 +34,13 @@
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+  width: fit-content;
+  max-width: min(90vw, 440px);
+  padding: 0.6rem 1rem;
+  border-radius: 12px;
+  background: rgba(18, 36, 30, 0.56);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(198, 166, 103, 0.25);
 }
 
 .hudEyebrow {
@@ -57,52 +64,184 @@
 
 .hudBottom {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 0.75rem;
 }
 
-.zoneBar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+.explorerPanel {
+  position: absolute;
+  top: clamp(4.25rem, 7vh, 5rem);
+  right: clamp(0.85rem, 2vw, 1.5rem);
+  width: 232px;
+  max-width: calc(100vw - 1.7rem);
+  border-radius: 14px;
+  background: rgba(16, 30, 24, 0.8);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(198, 166, 103, 0.34);
+  box-shadow: 0 12px 30px rgba(7, 16, 12, 0.35);
+  color: #faf9f5;
   pointer-events: auto;
+  overflow: hidden;
+  transition: width 0.22s ease, box-shadow 0.22s ease;
 }
 
-.zoneBtn {
-  padding: 0.5rem 0.95rem;
-  border-radius: 999px;
-  border: 1px solid rgba(198, 166, 103, 0.45);
-  background: rgba(23, 41, 30, 0.76);
-  backdrop-filter: blur(8px);
+.explorerCollapsed {
+  width: auto;
+}
+
+.explorerToggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.68rem 0.9rem;
+  border: 0;
+  background: transparent;
   color: #faf9f5;
   font-family: var(--font-sans);
   font-size: 0.74rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
+  font-weight: 600;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   cursor: pointer;
-  transition:
-    background-color 0.25s ease,
-    border-color 0.25s ease,
-    color 0.25s ease;
 }
 
-.zoneBtnActive,
-.zoneBtn:hover {
+.explorerTitleWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.explorerIcon {
+  color: #e0bc6f;
+  flex-shrink: 0;
+}
+
+.explorerTitle {
+  white-space: nowrap;
+}
+
+.explorerBody {
+  padding: 0 0.85rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.72rem;
+  max-height: calc(100vh - 12rem);
+  overflow-y: auto;
+}
+
+.explorerSection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-sans);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #e0bc6f;
+}
+
+.sectionIcon {
+  opacity: 0.9;
+  flex-shrink: 0;
+}
+
+.explorerDivider {
+  height: 1px;
+  background: rgba(198, 166, 103, 0.22);
+}
+
+.presetGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.38rem;
+}
+
+.presetBtn {
+  min-height: 32px;
+  padding: 0.38rem 0.5rem;
+  border-radius: 8px;
+  border: 1px solid rgba(198, 166, 103, 0.3);
+  background: rgba(25, 45, 34, 0.65);
+  color: #f3f1ea;
+  font-family: var(--font-sans);
+  font-size: 0.68rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.presetBtn:hover {
+  border-color: rgba(224, 188, 111, 0.75);
+  background: rgba(198, 166, 103, 0.22);
+}
+
+.presetBtnActive,
+.presetBtnActive:hover {
   background: #c6a667;
   border-color: #c6a667;
   color: #12241e;
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  .hudBottom {
+    display: none;
+  }
+
+  .explorerPanel {
+    top: auto;
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    width: auto;
+    max-width: none;
+  }
+
+  .explorerOpen {
+    bottom: 3.1rem;
+  }
+
+  .explorerCollapsed {
+    left: auto;
+    width: auto;
+  }
+
+  .explorerBody {
+    max-height: 46vh;
+  }
+
+  .presetBtn {
+    min-height: 36px;
+    font-size: 0.72rem;
+  }
 }
 
 .hintText {
   margin: 0;
+  padding: 0.32rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(18, 36, 30, 0.5);
+  backdrop-filter: blur(6px);
   font-family: var(--font-sans);
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: rgba(250, 249, 245, 0.78);
+  color: rgba(250, 249, 245, 0.9);
 }
 
 .skeleton {

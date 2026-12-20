@@ -32,6 +32,26 @@ export interface PavilionMaterialSet {
   fernFrond: THREE.MeshStandardMaterial;
   canopyFoliage: THREE.MeshStandardMaterial;
   waterfallFoamLayer: THREE.MeshStandardMaterial;
+  pavilionTeak: THREE.MeshStandardMaterial;
+  pavilionWalnut: THREE.MeshStandardMaterial;
+  pavilionSandstone: THREE.MeshStandardMaterial;
+  pavilionPlanterStone: THREE.MeshStandardMaterial;
+  pavilionCushion: THREE.MeshStandardMaterial;
+  pavilionRattan: THREE.MeshStandardMaterial;
+  pavilionBronze: THREE.MeshStandardMaterial;
+  pavilionSoil: THREE.MeshStandardMaterial;
+  pavilionLanternGlow: THREE.MeshStandardMaterial;
+  pavilionOculusGlow: THREE.MeshStandardMaterial;
+  entranceTeak: THREE.MeshStandardMaterial;
+  entranceWalnut: THREE.MeshStandardMaterial;
+  entranceSandstone: THREE.MeshStandardMaterial;
+  entranceSandstoneDark: THREE.MeshStandardMaterial;
+  entranceBronze: THREE.MeshStandardMaterial;
+  entranceLanternGlow: THREE.MeshStandardMaterial;
+  entranceSignPlaque: THREE.MeshStandardMaterial;
+  galleryMatBoard: THREE.MeshStandardMaterial;
+  galleryPhotoFallback: THREE.MeshStandardMaterial;
+  galleryMatteBlack: THREE.MeshStandardMaterial;
   dispose: () => void;
 }
 
@@ -837,6 +857,236 @@ function createWoodTextures(
   return { map, bumpMap };
 }
 
+function createWovenRattanTextures(): {
+  map: THREE.CanvasTexture | null;
+  bumpMap: THREE.CanvasTexture | null;
+} {
+  if (typeof document === 'undefined') return { map: null, bumpMap: null };
+  const size = 256;
+  const cCanvas = document.createElement('canvas');
+  cCanvas.width = size;
+  cCanvas.height = size;
+  const cCtx = cCanvas.getContext('2d');
+  const bCanvas = document.createElement('canvas');
+  bCanvas.width = size;
+  bCanvas.height = size;
+  const bCtx = bCanvas.getContext('2d');
+  if (!cCtx || !bCtx) return { map: null, bumpMap: null };
+
+  const cImg = cCtx.createImageData(size, size);
+  const bImg = bCtx.createImageData(size, size);
+
+  for (let y = 0; y < size; y += 1) {
+    const v = y / size;
+    for (let x = 0; x < size; x += 1) {
+      const u = x / size;
+      const cellX = Math.floor(u * 12);
+      const cellY = Math.floor(v * 12);
+      const fx = (u * 12) % 1;
+      const fy = (v * 12) % 1;
+      const warpOver = (cellX + cellY) % 2 === 0;
+      const profile = warpOver ? Math.sin(fx * Math.PI) : Math.sin(fy * Math.PI);
+      const fiber = Math.sin((warpOver ? fy : fx) * Math.PI * 3) * 0.08;
+      const grain = (pseudoRandom(x * 19.3 + y * 47.1) - 0.5) * 0.08;
+      const val = Math.max(0.15, Math.min(1, 0.35 + profile * 0.55 + fiber + grain));
+
+      const idx = (y * size + x) * 4;
+      cImg.data[idx] = Math.round(138 + val * 76);
+      cImg.data[idx + 1] = Math.round(98 + val * 62);
+      cImg.data[idx + 2] = Math.round(52 + val * 38);
+      cImg.data[idx + 3] = 255;
+
+      const bVal = Math.round(50 + val * 190);
+      bImg.data[idx] = bImg.data[idx + 1] = bImg.data[idx + 2] = bVal;
+      bImg.data[idx + 3] = 255;
+    }
+  }
+  cCtx.putImageData(cImg, 0, 0);
+  bCtx.putImageData(bImg, 0, 0);
+
+  const map = new THREE.CanvasTexture(cCanvas);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(3, 2);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const bumpMap = new THREE.CanvasTexture(bCanvas);
+  bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.repeat.set(3, 2);
+  return { map, bumpMap };
+}
+
+function createLinenFabricTextures(): {
+  map: THREE.CanvasTexture | null;
+  bumpMap: THREE.CanvasTexture | null;
+} {
+  if (typeof document === 'undefined') return { map: null, bumpMap: null };
+  const size = 256;
+  const cCanvas = document.createElement('canvas');
+  cCanvas.width = size;
+  cCanvas.height = size;
+  const cCtx = cCanvas.getContext('2d');
+  const bCanvas = document.createElement('canvas');
+  bCanvas.width = size;
+  bCanvas.height = size;
+  const bCtx = bCanvas.getContext('2d');
+  if (!cCtx || !bCtx) return { map: null, bumpMap: null };
+
+  const cImg = cCtx.createImageData(size, size);
+  const bImg = bCtx.createImageData(size, size);
+
+  for (let y = 0; y < size; y += 1) {
+    const v = y / size;
+    for (let x = 0; x < size; x += 1) {
+      const u = x / size;
+      const weave =
+        Math.sin(u * Math.PI * 64) * 0.04 +
+        Math.sin(v * Math.PI * 64) * 0.04 +
+        (periodicFbm2D(u, v, 8, 71) - 0.5) * 0.08;
+      const idx = (y * size + x) * 4;
+      cImg.data[idx] = Math.round(222 + weave * 55);
+      cImg.data[idx + 1] = Math.round(212 + weave * 52);
+      cImg.data[idx + 2] = Math.round(194 + weave * 46);
+      cImg.data[idx + 3] = 255;
+
+      const bVal = Math.round(128 + weave * 480);
+      bImg.data[idx] = bImg.data[idx + 1] = bImg.data[idx + 2] = Math.max(0, Math.min(255, bVal));
+      bImg.data[idx + 3] = 255;
+    }
+  }
+  cCtx.putImageData(cImg, 0, 0);
+  bCtx.putImageData(bImg, 0, 0);
+
+  const map = new THREE.CanvasTexture(cCanvas);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(3, 3);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const bumpMap = new THREE.CanvasTexture(bCanvas);
+  bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.repeat.set(3, 3);
+  return { map, bumpMap };
+}
+
+function createEntranceSignTexture(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const w = 512;
+  const h = 192;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  // Deep bronze-walnut architectural plaque background
+  const bg = ctx.createLinearGradient(0, 0, w, h);
+  bg.addColorStop(0, '#2b2016');
+  bg.addColorStop(0.5, '#36281b');
+  bg.addColorStop(1, '#261c13');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle champagne-gold double border
+  ctx.strokeStyle = '#d4b06a';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(12, 12, w - 24, h - 24);
+  ctx.strokeStyle = 'rgba(212, 176, 106, 0.45)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(20, 20, w - 40, h - 40);
+
+  // Minimalist lotus / arch crest at top center
+  ctx.strokeStyle = '#e0bc6f';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(w / 2, 48, 10, Math.PI, 0);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(w / 2 - 18, 48);
+  ctx.lineTo(w / 2 + 18, 48);
+  ctx.stroke();
+
+  // Brand title
+  ctx.fillStyle = '#f3e7ce';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '600 34px Georgia, "Times New Roman", serif';
+  ctx.fillText('SAMBODHI RETREAT', w / 2, 98);
+
+  // Subtle subtitle
+  ctx.fillStyle = '#d4b06a';
+  ctx.font = '500 14px system-ui, -apple-system, sans-serif';
+  ctx.fillText('SANCTUARY  ·  NATURE  ·  SERENITY', w / 2, 138);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function createGalleryFallbackPanelTexture(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const w = 512;
+  const h = 320;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  // Warm museum oatmeal linen gradient
+  const grad = ctx.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, w * 0.65);
+  grad.addColorStop(0, '#ebe3d3');
+  grad.addColorStop(1, '#d8ccb7');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle woven linen cross-hatch
+  ctx.strokeStyle = 'rgba(130, 114, 90, 0.06)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < w; i += 6) {
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i, h);
+    ctx.stroke();
+  }
+  for (let j = 0; j < h; j += 6) {
+    ctx.beginPath();
+    ctx.moveTo(0, j);
+    ctx.lineTo(w, j);
+    ctx.stroke();
+  }
+
+  // Delicate architectural bronze-gold hairline border
+  ctx.strokeStyle = 'rgba(166, 134, 78, 0.48)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(24, 24, w - 48, h - 48);
+
+  // Minimalist centered lotus / pavilion emblem
+  const cx = w / 2;
+  const cy = h / 2 - 8;
+  ctx.strokeStyle = 'rgba(150, 118, 64, 0.58)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 22, Math.PI, 0);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx - 32, cy);
+  ctx.lineTo(cx + 32, cy);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - 28);
+  ctx.quadraticCurveTo(cx + 12, cy - 14, cx, cy);
+  ctx.quadraticCurveTo(cx - 12, cy - 14, cx, cy - 28);
+  ctx.stroke();
+
+  ctx.fillStyle = 'rgba(120, 96, 56, 0.65)';
+  ctx.font = '500 13px Georgia, "Times New Roman", serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('SAMBODHI COLLECTION', cx, cy + 32);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
 export function createPavilionMaterials(): PavilionMaterialSet {
   const plaster = createSandstoneTextures(
     PAVILION_PALETTE.sandstone,
@@ -864,10 +1114,15 @@ export function createPavilionMaterials(): PavilionMaterialSet {
     [76, 108, 70],
     [54, 82, 52],
     [98, 130, 84],
-    26,
+    34,
     41
   );
   const wood = createWoodTextures(PAVILION_PALETTE.teakWood, '#45260e');
+  const pavilionTeakTex = createWoodTextures('#a86e3b', '#563316');
+  const rattanTex = createWovenRattanTextures();
+  const linenTex = createLinenFabricTextures();
+  const entranceSignTex = createEntranceSignTexture();
+  const galleryFallbackTex = createGalleryFallbackPanelTexture();
   const barkTex = createBarkTextures();
   const foliageTex = createFoliageTextures();
   const palmFrondTex = createPalmFrondTexture();
@@ -1160,6 +1415,169 @@ export function createPavilionMaterials(): PavilionMaterialSet {
     side: THREE.DoubleSide,
   });
 
+  const pavilionTeak = new THREE.MeshStandardMaterial({
+    color: '#b07845',
+    map: pavilionTeakTex.map,
+    bumpMap: pavilionTeakTex.bumpMap,
+    bumpScale: 0.028,
+    roughness: 0.54,
+    metalness: 0.04,
+  });
+
+  const pavilionWalnut = new THREE.MeshStandardMaterial({
+    color: '#5a3921',
+    map: pavilionTeakTex.map,
+    bumpMap: pavilionTeakTex.bumpMap,
+    bumpScale: 0.024,
+    roughness: 0.5,
+    metalness: 0.05,
+  });
+
+  const pavilionSandstone = new THREE.MeshStandardMaterial({
+    color: '#d6be9a',
+    map: plaster.map,
+    bumpMap: plaster.bumpMap,
+    bumpScale: 0.032,
+    roughness: 0.82,
+    metalness: 0.02,
+  });
+
+  const pavilionPlanterStone = new THREE.MeshStandardMaterial({
+    color: '#bfa37b',
+    map: cladding.map,
+    bumpMap: cladding.bumpMap,
+    bumpScale: 0.045,
+    roughness: 0.84,
+    metalness: 0.02,
+  });
+
+  const pavilionCushion = new THREE.MeshStandardMaterial({
+    color: '#dfd5c3',
+    map: linenTex.map,
+    bumpMap: linenTex.bumpMap,
+    bumpScale: 0.016,
+    roughness: 0.94,
+    metalness: 0.0,
+  });
+
+  const pavilionRattan = new THREE.MeshStandardMaterial({
+    color: '#c89c62',
+    map: rattanTex.map,
+    bumpMap: rattanTex.bumpMap,
+    bumpScale: 0.045,
+    roughness: 0.78,
+    metalness: 0.02,
+    side: THREE.DoubleSide,
+  });
+
+  const pavilionBronze = new THREE.MeshStandardMaterial({
+    color: '#6e5736',
+    roughness: 0.38,
+    metalness: 0.78,
+  });
+
+  const pavilionSoil = new THREE.MeshStandardMaterial({
+    color: '#463728',
+    map: gardenSoil.map,
+    bumpMap: gardenSoil.bumpMap,
+    bumpScale: 0.07,
+    roughness: 0.96,
+    metalness: 0.01,
+  });
+
+  const pavilionLanternGlow = new THREE.MeshStandardMaterial({
+    color: '#ffcf86',
+    emissive: new THREE.Color('#ffaa4a'),
+    emissiveIntensity: 0.72,
+    roughness: 0.45,
+    transparent: true,
+    opacity: 0.92,
+  });
+
+  const pavilionOculusGlow = new THREE.MeshStandardMaterial({
+    color: '#ffd089',
+    emissive: new THREE.Color('#ffb454'),
+    emissiveIntensity: 0.52,
+    roughness: 0.42,
+  });
+
+  const entranceTeak = new THREE.MeshStandardMaterial({
+    color: '#ad7340',
+    map: pavilionTeakTex.map,
+    bumpMap: pavilionTeakTex.bumpMap,
+    bumpScale: 0.03,
+    roughness: 0.52,
+    metalness: 0.04,
+  });
+
+  const entranceWalnut = new THREE.MeshStandardMaterial({
+    color: '#563720',
+    map: pavilionTeakTex.map,
+    bumpMap: pavilionTeakTex.bumpMap,
+    bumpScale: 0.025,
+    roughness: 0.48,
+    metalness: 0.05,
+  });
+
+  const entranceSandstone = new THREE.MeshStandardMaterial({
+    color: '#d8c09c',
+    map: plaster.map,
+    bumpMap: plaster.bumpMap,
+    bumpScale: 0.035,
+    roughness: 0.82,
+    metalness: 0.02,
+  });
+
+  const entranceSandstoneDark = new THREE.MeshStandardMaterial({
+    color: '#c2a278',
+    map: cladding.map,
+    bumpMap: cladding.bumpMap,
+    bumpScale: 0.045,
+    roughness: 0.84,
+    metalness: 0.02,
+  });
+
+  const entranceBronze = new THREE.MeshStandardMaterial({
+    color: '#6b5435',
+    roughness: 0.36,
+    metalness: 0.8,
+  });
+
+  const entranceLanternGlow = new THREE.MeshStandardMaterial({
+    color: '#ffd28e',
+    emissive: new THREE.Color('#ffaa4a'),
+    emissiveIntensity: 0.68,
+    roughness: 0.42,
+    transparent: true,
+    opacity: 0.92,
+  });
+
+  const entranceSignPlaque = new THREE.MeshStandardMaterial({
+    color: '#ffffff',
+    map: entranceSignTex,
+    roughness: 0.42,
+    metalness: 0.15,
+  });
+
+  const galleryMatBoard = new THREE.MeshStandardMaterial({
+    color: '#ebe4d6',
+    roughness: 0.9,
+    metalness: 0.0,
+  });
+
+  const galleryPhotoFallback = new THREE.MeshStandardMaterial({
+    color: '#ffffff',
+    map: galleryFallbackTex,
+    roughness: 0.88,
+    metalness: 0.02,
+  });
+
+  const galleryMatteBlack = new THREE.MeshStandardMaterial({
+    color: '#222224',
+    roughness: 0.66,
+    metalness: 0.28,
+  });
+
   return {
     gardenGround,
     gardenLawn,
@@ -1191,6 +1609,26 @@ export function createPavilionMaterials(): PavilionMaterialSet {
     palmFrond,
     fernFrond,
     canopyFoliage,
+    pavilionTeak,
+    pavilionWalnut,
+    pavilionSandstone,
+    pavilionPlanterStone,
+    pavilionCushion,
+    pavilionRattan,
+    pavilionBronze,
+    pavilionSoil,
+    pavilionLanternGlow,
+    pavilionOculusGlow,
+    entranceTeak,
+    entranceWalnut,
+    entranceSandstone,
+    entranceSandstoneDark,
+    entranceBronze,
+    entranceLanternGlow,
+    entranceSignPlaque,
+    galleryMatBoard,
+    galleryPhotoFallback,
+    galleryMatteBlack,
     dispose: () => {
       plaster.map?.dispose();
       plaster.bumpMap?.dispose();
@@ -1205,6 +1643,14 @@ export function createPavilionMaterials(): PavilionMaterialSet {
       lawnTex.bumpMap?.dispose();
       wood.map?.dispose();
       wood.bumpMap?.dispose();
+      pavilionTeakTex.map?.dispose();
+      pavilionTeakTex.bumpMap?.dispose();
+      rattanTex.map?.dispose();
+      rattanTex.bumpMap?.dispose();
+      linenTex.map?.dispose();
+      linenTex.bumpMap?.dispose();
+      entranceSignTex?.dispose();
+      galleryFallbackTex?.dispose();
       barkTex.map?.dispose();
       barkTex.bumpMap?.dispose();
       foliageTex.map?.dispose();
@@ -1248,6 +1694,26 @@ export function createPavilionMaterials(): PavilionMaterialSet {
       palmFrond.dispose();
       fernFrond.dispose();
       canopyFoliage.dispose();
+      pavilionTeak.dispose();
+      pavilionWalnut.dispose();
+      pavilionSandstone.dispose();
+      pavilionPlanterStone.dispose();
+      pavilionCushion.dispose();
+      pavilionRattan.dispose();
+      pavilionBronze.dispose();
+      pavilionSoil.dispose();
+      pavilionLanternGlow.dispose();
+      pavilionOculusGlow.dispose();
+      entranceTeak.dispose();
+      entranceWalnut.dispose();
+      entranceSandstone.dispose();
+      entranceSandstoneDark.dispose();
+      entranceBronze.dispose();
+      entranceLanternGlow.dispose();
+      entranceSignPlaque.dispose();
+      galleryMatBoard.dispose();
+      galleryPhotoFallback.dispose();
+      galleryMatteBlack.dispose();
     },
   };
 }

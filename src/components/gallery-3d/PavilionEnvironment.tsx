@@ -4,12 +4,18 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { ContactShadows, Sky } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
+import { ChevronDown, ChevronUp, Compass, Images, Landmark } from 'lucide-react';
+import { BODHGAYA_PROPERTY } from '@/data/properties/bodhgaya';
+import { useLiveContent } from '@/lib/use-live-content';
+import type { GalleryZoneConfig, MediaAsset } from '@/types/content';
 import {
-  CAMERA_PRESETS,
   CAMERA_START,
+  GALLERY_CAMERA_PRESETS,
+  PAVILION_CAMERA_PRESETS,
   type CameraPreset,
 } from './constants';
 import { createPavilionMaterials, type PavilionMaterialSet } from './materials';
+import { PavilionArchitecture } from './PavilionArchitecture';
 import { PavilionCamera, type CameraOrbitTarget } from './PavilionCamera';
 import { PavilionCenterpiece } from './PavilionCenterpiece';
 import { PavilionEntrance } from './PavilionEntrance';
@@ -36,10 +42,14 @@ const PavilionScene = React.memo(function PavilionScene({
   materials,
   targetRef,
   isMobile,
+  galleryImages,
+  galleryZones,
 }: {
   materials: PavilionMaterialSet;
   targetRef: { readonly current: CameraOrbitTarget };
   isMobile: boolean;
+  galleryImages: readonly MediaAsset[];
+  galleryZones: readonly GalleryZoneConfig[];
 }) {
   return (
     <>
@@ -56,6 +66,12 @@ const PavilionScene = React.memo(function PavilionScene({
       <PavilionLighting isMobile={isMobile} />
       <PavilionFloorAndWater materials={materials} isMobile={isMobile} />
       <PavilionEntrance materials={materials} isMobile={isMobile} />
+      <PavilionArchitecture
+        materials={materials}
+        isMobile={isMobile}
+        galleryImages={galleryImages}
+        galleryZones={galleryZones}
+      />
       <PavilionCenterpiece materials={materials} isMobile={isMobile} />
       <PavilionWaterFeature materials={materials} isMobile={isMobile} />
       <PavilionVegetation materials={materials} isMobile={isMobile} />
@@ -77,6 +93,16 @@ const PavilionScene = React.memo(function PavilionScene({
 export function PavilionEnvironment({ isMobile = false }: { isMobile?: boolean }) {
   const [webglReady, setWebglReady] = useState<boolean | null>(null);
   const [activePresetId, setActivePresetId] = useState<string>(CAMERA_START.id);
+  const [explorerOpen, setExplorerOpen] = useState<boolean>(() => !isMobile);
+  const liveContent = useLiveContent();
+  const activeProperty = useMemo(
+    () =>
+      liveContent?.properties.find((p) => p.slug === 'bodhgaya') ??
+      BODHGAYA_PROPERTY,
+    [liveContent]
+  );
+  const galleryImages = activeProperty.gallery;
+  const galleryZones = activeProperty.galleryZones ?? [];
   const targetRef = useRef<CameraOrbitTarget>({
     preset: CAMERA_START,
     yawOffset: 0,
@@ -91,6 +117,15 @@ export function PavilionEnvironment({ isMobile = false }: { isMobile?: boolean }
       materials.dispose();
     };
   }, [materials]);
+
+  useEffect(() => {
+    if (!explorerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setExplorerOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [explorerOpen]);
 
   const handleSelectPreset = (preset: CameraPreset) => {
     setActivePresetId(preset.id);
@@ -143,7 +178,7 @@ export function PavilionEnvironment({ isMobile = false }: { isMobile?: boolean }
           camera={{
             fov: isMobile ? 58 : 48,
             near: 0.2,
-            far: 80,
+            far: 120,
             position: CAMERA_START.position,
           }}
           gl={{
@@ -157,34 +192,98 @@ export function PavilionEnvironment({ isMobile = false }: { isMobile?: boolean }
             materials={materials}
             targetRef={targetRef}
             isMobile={isMobile}
+            galleryImages={galleryImages}
+            galleryZones={galleryZones}
           />
         </Canvas>
       </div>
 
       <div className={styles.hudOverlay}>
         <div className={styles.hudTop}>
-          <p className={styles.hudEyebrow}>Phase 3A · Part 4: Central Garden Pavilion</p>
+          <p className={styles.hudEyebrow}>Sambodhi Retreat · Open-Air Gallery</p>
           <h1 className={styles.hudTitle}>Sambodhi Retreat 3D Pavilion</h1>
         </div>
 
+        <aside
+          className={[
+            styles.explorerPanel,
+            explorerOpen ? styles.explorerOpen : styles.explorerCollapsed,
+          ].join(' ')}
+          aria-label="Architecture Explorer"
+        >
+          <button
+            type="button"
+            className={styles.explorerToggle}
+            aria-expanded={explorerOpen}
+            onClick={() => setExplorerOpen((prev) => !prev)}
+          >
+            <span className={styles.explorerTitleWrap}>
+              <Compass size={15} className={styles.explorerIcon} aria-hidden="true" />
+              <span className={styles.explorerTitle}>Architecture Explorer</span>
+            </span>
+            {explorerOpen ? (
+              <ChevronUp size={16} aria-hidden="true" />
+            ) : (
+              <ChevronDown size={16} aria-hidden="true" />
+            )}
+          </button>
+
+          {explorerOpen ? (
+            <div className={styles.explorerBody}>
+              <div className={styles.explorerSection} role="group" aria-label="Gallery Exhibition">
+                <div className={styles.sectionHeader}>
+                  <Images size={13} className={styles.sectionIcon} aria-hidden="true" />
+                  <span>Gallery Exhibition</span>
+                </div>
+                <div className={styles.presetGrid}>
+                  {GALLERY_CAMERA_PRESETS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      className={[
+                        styles.presetBtn,
+                        activePresetId === preset.id ? styles.presetBtnActive : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                      onClick={() => handleSelectPreset(preset)}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className={styles.explorerDivider} />
+
+              <div className={styles.explorerSection} role="group" aria-label="Central Pavilion">
+                <div className={styles.sectionHeader}>
+                  <Landmark size={13} className={styles.sectionIcon} aria-hidden="true" />
+                  <span>Central Pavilion</span>
+                </div>
+                <div className={styles.presetGrid}>
+                  {PAVILION_CAMERA_PRESETS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      className={[
+                        styles.presetBtn,
+                        activePresetId === preset.id ? styles.presetBtnActive : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                      onClick={() => handleSelectPreset(preset)}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : null}
+        </aside>
+
         <div className={styles.hudBottom}>
-          <div className={styles.zoneBar} role="group" aria-label="Gallery viewpoints">
-            {CAMERA_PRESETS.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                className={[
-                  styles.zoneBtn,
-                  activePresetId === preset.id ? styles.zoneBtnActive : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-                onClick={() => handleSelectPreset(preset)}
-              >
-                {preset.label}
-              </button>
-            ))}
-          </div>
           <p className={styles.hintText}>Drag horizontally to look around</p>
         </div>
       </div>

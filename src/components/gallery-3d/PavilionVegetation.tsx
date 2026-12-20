@@ -388,8 +388,8 @@ export function PavilionVegetation({
     { pos: [-5.6, 0.01, -4.6], r: 1.25 },
     { pos: [5.6, 0.01, -4.6], r: 1.25 },
     { pos: [6.6, 0.01, 3.6], r: 1.35 },
-    { pos: [-4.9, 0.01, 15.3], r: 1.75 },
-    { pos: [4.9, 0.01, 15.3], r: 1.75 },
+    { pos: [-4.95, 0.01, 15.35], r: 1.52 },
+    { pos: [4.95, 0.01, 15.35], r: 1.48 },
   ];
 
   const canopyInstances = useMemo(() => {
@@ -408,8 +408,8 @@ export function PavilionVegetation({
       const rad = 0.35 + seeded(i * 13 + 2) * 2.2;
       items.push({
         pos: [
-          -7.8 + Math.cos(ang) * rad,
-          4.9 + seeded(i * 19 + 4) * 2.0,
+          -8.55 + Math.cos(ang) * rad,
+          5.05 + seeded(i * 19 + 4) * 2.0,
           16.3 + Math.sin(ang) * rad,
         ],
         scale: 0.95 + seeded(i * 29) * 0.6,
@@ -566,9 +566,10 @@ export function PavilionVegetation({
   }, [canopyInstances, grassInstances]);
 
   const broadLeafClusters: Array<{ pos: [number, number, number]; scale: number }> = [
-    { pos: [-4.68, 0, 15.1], scale: 1.08 },
-    { pos: [-6.18, 0, 14.9], scale: 0.88 },
-    { pos: [4.68, 0, 15.1], scale: 1.05 },
+    { pos: [-4.65, 0, 15.25], scale: 1.04 },
+    { pos: [-6.05, 0, 15.05], scale: 0.9 },
+    { pos: [4.7, 0, 15.25], scale: 1.02 },
+    { pos: [5.95, 0, 15.1], scale: 0.86 },
     { pos: [10.45, 0, 12.2], scale: 0.96 },
     { pos: [10.85, 0, 15.35], scale: 0.85 },
     { pos: [-6.7, 0, 3.8], scale: 0.92 },
@@ -604,9 +605,10 @@ export function PavilionVegetation({
     rotY: number;
     alt?: boolean;
   }> = [
-    { pos: [-4.55, 0.1, 16.0], scale: [0.68, 0.42, 0.56], rotY: 0.5 },
-    { pos: [4.65, 0.095, 15.95], scale: [0.65, 0.4, 0.52], rotY: 1.8, alt: true },
-    { pos: [-6.35, 0.085, 15.35], scale: [0.52, 0.35, 0.46], rotY: 2.4 },
+    { pos: [-4.45, 0.085, 15.95], scale: [0.58, 0.36, 0.48], rotY: 0.5 },
+    { pos: [4.55, 0.08, 15.9], scale: [0.56, 0.34, 0.46], rotY: 1.8, alt: true },
+    { pos: [-6.15, 0.075, 15.4], scale: [0.48, 0.3, 0.42], rotY: 2.4 },
+    { pos: [6.05, 0.07, 15.45], scale: [0.44, 0.28, 0.38], rotY: 1.2 },
     { pos: [-6.3, 0.075, 3.1], scale: [0.46, 0.32, 0.42], rotY: 1.1, alt: true },
     { pos: [6.3, 0.075, 3.1], scale: [0.46, 0.32, 0.42], rotY: 2.9 },
   ];
@@ -615,11 +617,11 @@ export function PavilionVegetation({
     pos: [number, number, number];
     scale: [number, number, number];
   }> = [
-    { pos: [-22, -0.02, 4], scale: [12, 0.9, 10] },
-    { pos: [23, -0.02, 2], scale: [13, 1.0, 11] },
-    { pos: [-16, -0.02, -22], scale: [14, 1.15, 11] },
-    { pos: [16, -0.02, -22], scale: [14, 1.15, 11] },
-    { pos: [0, -0.02, -28], scale: [16, 1.25, 12] },
+    { pos: [-26.5, -0.02, 4], scale: [11.5, 0.85, 10] },
+    { pos: [27.5, -0.02, 2], scale: [12.5, 0.95, 11] },
+    { pos: [-18, -0.02, -26], scale: [14, 1.1, 11] },
+    { pos: [18, -0.02, -26], scale: [14, 1.1, 11] },
+    { pos: [0, -0.02, -31], scale: [16, 1.2, 12] },
   ];
 
   const outerFronds = isMobile ? 7 : 10;
@@ -638,7 +640,7 @@ export function PavilionVegetation({
           scale={berm.scale}
           material={materials.gardenLawn}
         >
-          <sphereGeometry args={[1, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.5]} />
+          <sphereGeometry args={[1, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.5]} />
         </mesh>
       ))}
 
