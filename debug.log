@@ -57,3 +57,8 @@
 [1220/180254.112:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:401] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
 [1220/180254.112:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:401] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
 [1220/180254.112:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:401] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+[1221/125259.978:WARNING:net\dns\dns_config_service_win.cc:607] Failed to read DnsConfig.
+[1221/125304.991:WARNING:net\dns\dns_config_service_win.cc:607] Failed to read DnsConfig.
+[1221/125315.002:WARNING:net\dns\dns_config_service_win.cc:607] Failed to read DnsConfig.
+[1221/125323.245:WARNING:net\dns\dns_config_service_win.cc:607] Failed to read DnsConfig.
+[1221/125328.270:WARNING:net\dns\dns_config_service_win.cc:607] Failed to read DnsConfig.

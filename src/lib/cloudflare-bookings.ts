@@ -223,6 +223,40 @@ async function storeViaBoundD1(
 export async function storeBookingInCloudflare(
   payload: BookingFormValues
 ): Promise<StoredBookingRecord> {
+  if (process.env.NODE_ENV === 'development') {
+    const { localPrisma } = await import('@/lib/local-prisma');
+    const id = crypto.randomUUID();
+    const referenceCode = generateReferenceCode(payload.property);
+    const createdAt = new Date().toISOString();
+    await localPrisma.booking.create({
+      data: {
+        id,
+        referenceCode,
+        property: payload.property,
+        stayType: payload.stayType,
+        selectionName: payload.selectedName,
+        checkIn: payload.checkIn || null,
+        checkOut: payload.checkOut || null,
+        guests: payload.guests,
+        guestName: payload.guestName,
+        guestEmail: payload.guestEmail,
+        guestPhone: payload.guestPhone,
+        notes: payload.notes || null,
+        status: 'pending',
+        createdAt,
+      },
+    });
+    return {
+      id,
+      referenceCode,
+      property: payload.property,
+      stayType: payload.stayType,
+      selectedName: payload.selectedName,
+      status: 'pending',
+      createdAt,
+    };
+  }
+
   try {
     const context = await getCloudflareContext({ async: true });
     const env = context.env as { DB?: D1DatabaseLike } | undefined;
@@ -316,6 +350,7 @@ async function getBoundD1(): Promise<D1DatabaseLike | null> {
 }
 
 export async function getBookingStorageMode(): Promise<BookingStorageMode> {
+  if (process.env.NODE_ENV === 'development') return 'prisma-local';
   const db = await getBoundD1();
   if (db) return 'd1-binding';
   if (process.env.CLOUDFLARE_BOOKING_WORKER_URL?.trim()) return 'worker';
@@ -335,6 +370,34 @@ export async function listBookingsFromCloudflare(options?: {
 }): Promise<{ mode: BookingStorageMode; bookings: AdminBookingRecord[] }> {
   const limit = Math.min(Math.max(options?.limit ?? 100, 1), 200);
   const property = options?.property;
+
+  if (process.env.NODE_ENV === 'development') {
+    const { localPrisma } = await import('@/lib/local-prisma');
+    const rows = await localPrisma.booking.findMany({
+      where: property ? { property } : undefined,
+      orderBy: { createdAt: 'desc' },
+      take: limit,
+    });
+    return {
+      mode: 'prisma-local',
+      bookings: rows.map((row) => ({
+        id: row.id,
+        referenceCode: row.referenceCode,
+        property: row.property as BookingFormValues['property'],
+        stayType: row.stayType as BookingFormValues['stayType'],
+        selectedName: row.selectionName,
+        checkIn: row.checkIn,
+        checkOut: row.checkOut,
+        guests: row.guests,
+        guestName: row.guestName,
+        guestEmail: row.guestEmail,
+        guestPhone: row.guestPhone,
+        notes: row.notes,
+        status: normalizeBookingStatus(row.status),
+        createdAt: row.createdAt,
+      })),
+    };
+  }
 
   const db = await getBoundD1();
   if (db) {
@@ -445,6 +508,12 @@ export async function updateBookingStatusInCloudflare(
   id: string,
   status: BookingStatus
 ): Promise<{ mode: BookingStorageMode; status: BookingStatus }> {
+  if (process.env.NODE_ENV === 'development') {
+    const { localPrisma } = await import('@/lib/local-prisma');
+    await localPrisma.booking.update({ where: { id }, data: { status } });
+    return { mode: 'prisma-local', status };
+  }
+
   const db = await getBoundD1();
   if (db) {
     const result = await db
@@ -533,6 +602,98 @@ export async function updateBookingStatusInCloudflare(
     }
 
     return { mode: 'd1-rest', status };
+  }
+
+  throw new BookingStorageError(
+    'BOOKING_STORAGE_NOT_CONFIGURED',
+    'Cloudflare booking storage is not configured.',
+    503
+  );
+}
+
+export async function deleteBookingInCloudflare(
+  id: string
+): Promise<{ mode: BookingStorageMode }> {
+  if (process.env.NODE_ENV === 'development') {
+    const { localPrisma } = await import('@/lib/local-prisma');
+    await localPrisma.booking.delete({ where: { id } });
+    return { mode: 'prisma-local' };
+  }
+
+  const db = await getBoundD1();
+  if (db) {
+    const result = await db.prepare('DELETE FROM bookings WHERE id = ?').bind(id).run();
+    if (!result.success) {
+      throw new BookingStorageError(
+        'CLOUDFLARE_REQUEST_FAILED',
+        'Failed to delete booking from Cloudflare D1.',
+        502
+      );
+    }
+    return { mode: 'd1-binding' };
+  }
+
+  const workerUrl = process.env.CLOUDFLARE_BOOKING_WORKER_URL?.trim();
+  if (workerUrl) {
+    const adminToken = process.env.CLOUDFLARE_ADMIN_API_TOKEN?.trim();
+    if (!adminToken) {
+      throw new BookingStorageError(
+        'BOOKING_STORAGE_NOT_CONFIGURED',
+        'Set CLOUDFLARE_ADMIN_API_TOKEN to delete bookings via the Cloudflare Worker.',
+        503
+      );
+    }
+
+    const endpoint = `${workerUrl.replace(/\/+$/, '')}/bookings/${encodeURIComponent(id)}`;
+    const response = await fetch(endpoint, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${adminToken}` },
+      cache: 'no-store',
+    });
+    const data = (await response.json().catch(() => null)) as {
+      ok?: boolean;
+      error?: string;
+    } | null;
+    if (!response.ok || !data?.ok) {
+      throw new BookingStorageError(
+        'CLOUDFLARE_REQUEST_FAILED',
+        data?.error || `Cloudflare Worker returned status ${response.status}.`,
+        502
+      );
+    }
+    return { mode: 'worker' };
+  }
+
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
+  const databaseId = process.env.CLOUDFLARE_D1_DATABASE_ID?.trim();
+  const apiToken = process.env.CLOUDFLARE_API_TOKEN?.trim();
+  if (accountId && databaseId && apiToken) {
+    const endpoint = `https://api.cloudflare.com/client/v4/accounts/${accountId}/d1/database/${databaseId}/query`;
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiToken}`,
+      },
+      body: JSON.stringify({
+        sql: 'DELETE FROM bookings WHERE id = ?',
+        params: [id],
+      }),
+      cache: 'no-store',
+    });
+    const data = (await response.json().catch(() => null)) as {
+      success?: boolean;
+      errors?: { message?: string }[];
+    } | null;
+    if (!response.ok || !data?.success) {
+      throw new BookingStorageError(
+        'CLOUDFLARE_REQUEST_FAILED',
+        data?.errors?.[0]?.message ||
+          `Cloudflare D1 API returned status ${response.status}.`,
+        502
+      );
+    }
+    return { mode: 'd1-rest' };
   }
 
   throw new BookingStorageError(

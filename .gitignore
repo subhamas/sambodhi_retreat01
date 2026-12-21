@@ -8,6 +8,8 @@
 /out/
 /.open-next/
 .wrangler/
+/prisma/dev.db
+/prisma/dev.db-journal
 
 # Production
 /build

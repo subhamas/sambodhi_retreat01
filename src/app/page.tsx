@@ -12,7 +12,6 @@ import {
 } from 'lucide-react';
 import { HomeEnquiryForm } from '@/components/home/HomeEnquiryForm';
 import { HomeHeroSlideshow } from '@/components/home/HomeHeroSlideshow';
-import { HomePetalOverlay } from '@/components/home/HomePetalOverlay';
 import { HomePillarGrid } from '@/components/home/HomePillarGrid';
 import { HomeReveal } from '@/components/home/HomeReveal';
 import { CustomCursor } from '@/components/legacy-home/CustomCursor';
@@ -33,7 +32,6 @@ export default function HomePage() {
   return (
     <main className={styles.main}>
       <CustomCursor />
-      <HomePetalOverlay />
 
       {/* SECTION 1 — Hero Slideshow (preserved) */}
       <HomeHeroSlideshow />

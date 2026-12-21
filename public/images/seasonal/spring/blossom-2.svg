@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <radialGradient id="sb2" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ed88a7" />
+      <stop offset="50%" stop-color="#f9c2d3" />
+      <stop offset="100%" stop-color="#fff1f5" />
+    </radialGradient>
+  </defs>
+  <g fill="url(#sb2)" transform="rotate(18 32 32)">
+    <path d="M32 30C27 22 24 12 28 7C30 6 32 9 32 9C32 9 34 6 36 7C40 12 37 22 32 30Z" />
+    <path d="M34 31C41 25 51 21 56 25C57 27 54 29 54 29C54 29 57 31 56 33C51 38 41 36 34 31Z" />
+    <path d="M33 33C40 38 46 46 44 52C42 54 39 51 39 51C39 51 38 55 36 55C30 52 30 41 33 33Z" />
+    <path d="M31 33C34 41 34 52 28 55C26 55 25 51 25 51C25 51 22 54 20 52C18 46 24 38 31 33Z" />
+    <path d="M30 31C23 36 13 38 8 33C7 31 10 29 10 29C10 29 7 27 8 25C13 21 23 25 30 31Z" />
+  </g>
+  <circle cx="32" cy="32" r="3" fill="#e6a65a" />
+</svg>

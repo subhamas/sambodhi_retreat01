@@ -14,6 +14,10 @@ import {
   type CookieConfig,
   type SocialLinksMap,
 } from '@/lib/cms-overrides';
+import {
+  resolveSiteEffectsConfig,
+  type SiteEffectsConfig,
+} from '@/lib/site-effects-config';
 import type {
   AdminBookingRecord,
   AdminEnquiryRecord,
@@ -61,6 +65,7 @@ export interface AdminDashboardData {
   cmsUpdatedAt: string | null;
   socialLinks: SocialLinksMap;
   cookieConfig: CookieConfig;
+  siteEffects: SiteEffectsConfig;
   legalRoutes: typeof BRAND.legalRoutes;
   initialBookings: AdminBookingRecord[];
   initialEnquiries: AdminEnquiryRecord[];
@@ -235,6 +240,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     cmsUpdatedAt: cmsResult.state.updatedAt,
     socialLinks,
     cookieConfig: resolveCookieConfig(cmsResult.state.cookieConfig),
+    siteEffects: resolveSiteEffectsConfig(cmsResult.state.siteEffects),
     legalRoutes: BRAND.legalRoutes,
     initialBookings,
     initialEnquiries,

@@ -115,7 +115,7 @@ sambodhi_retreat01/
 | **Legal** | `/privacy-policy`, `/terms`, `/cancellation-and-refunds` |
 | **Bodhgaya** | `/bodhgaya`, `/bodhgaya/accommodations`, `/bodhgaya/accommodations/[slug]`, `/bodhgaya/banquet-halls`, `/bodhgaya/event-venue`, `/bodhgaya/dining`, `/bodhgaya/dining/menu`, `/bodhgaya/gallery`, `/bodhgaya/booking` |
 | **Dhanbad** | `/dhanbad`, `/dhanbad/accommodations`, `/dhanbad/dining`, `/dhanbad/dining/menu`, `/dhanbad/experiences`, `/dhanbad/gallery`, `/dhanbad/booking` |
-| **Admin Console** | `/admin` (Executive Overview, Bookings & Enquiries, Cloudflare D1 & Cookie Config, Properties, Venues & Experiences, Dining & Live Menu, Blog CMS, Users & RBAC, System) |
+| **Admin Console** | `/admin` (Executive Overview, Bookings & Enquiries, Cloudflare D1 & Cookie Config, Properties, Venues & Experiences, Dining & Live Menu, Blog CMS, Seasonal Effects, Users & RBAC) |
 
 ---
 
@@ -186,6 +186,25 @@ npm run dev
 
 Open `http://localhost:3000` in your browser.
 
+### Local Prisma database
+
+Local development uses a SQLite database defined in `prisma/schema.prisma` for bookings, enquiries, and newsletter subscribers. The database file is `prisma/dev.db` and is ignored by Git. Cloudflare Workers continue to use the D1 binding in `wrangler.jsonc`; Prisma is not selected outside `NODE_ENV=development`.
+
+Initialize or update the local database from the Prisma schema:
+
+```bash
+npm run db:migrate -- --name init
+```
+
+Generate the Prisma client or open Prisma Studio:
+
+```bash
+npm run db:generate
+npm run db:studio
+```
+
+Prisma is configured as local development tooling. It does not replace or migrate the production Cloudflare D1 database.
+
 ### Environment variables
 
 | Variable | Required for | Notes |
@@ -202,7 +221,7 @@ Open `http://localhost:3000` in your browser.
 | `CLOUDFLARE_API_TOKEN` | Direct D1 REST access | Cloudflare API token with only the required D1 permissions. |
 | `CLOUDFLARE_ADMIN_API_TOKEN` | Admin Worker operations | Token used by admin operations against the booking Worker. |
 
-The D1 binding configured in `wrangler.jsonc` is used automatically when running on Cloudflare Workers. For local development or another host, configure the Worker URL or the direct D1 REST variables as applicable. See `.env.example` for a copyable template.
+The D1 binding configured in `wrangler.jsonc` is used automatically on Cloudflare Workers. The local Next.js development server uses Prisma SQLite for booking, enquiry, and newsletter data. For other Node.js hosting, configure the booking Worker URL or direct D1 REST variables as applicable. See `.env.example` for a copyable template.
 
 ### Admin access and user roles
 
@@ -222,6 +241,7 @@ Never put real account passwords in this README, source files, or commits. The a
 - Review bookings, enquiries, and newsletter subscribers.
 - Edit supported property, venue, dining, blog, and gallery content.
 - Upload media and manage user access by role.
+- Enable or disable public seasonal effects and choose spring blossoms, summer sunlight, autumn leaves, rain, or winter snow with adjustable intensity.
 - Inspect database and cookie configuration status.
 
 Public booking and enquiry endpoints are under `src/app/api/`. Admin endpoints are under `src/app/api/admin/` and require an authenticated admin session.

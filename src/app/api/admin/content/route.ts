@@ -14,6 +14,7 @@ import {
   type BlogPostIndexItem,
   type GalleryImageOverride,
 } from '@/lib/cms-overrides';
+import { resolveSiteEffectsConfig } from '@/lib/site-effects-config';
 
 const MAX_INLINE_DATA_URL_LENGTH = 260_000;
 
@@ -232,6 +233,15 @@ const cookieConfigUpdateSchema = z.object({
   }),
 });
 
+const siteEffectsUpdateSchema = z.object({
+  action: z.literal('update_site_effects'),
+  data: z.object({
+    enabled: z.boolean(),
+    season: z.enum(['spring', 'summer', 'autumn', 'rain', 'winter']),
+    intensity: z.enum(['subtle', 'balanced', 'rich']),
+  }),
+});
+
 const galleryImageSaveSchema = z.object({
   action: z.literal('save_gallery_image'),
   slug: z.enum(['bodhgaya', 'dhanbad']),
@@ -281,6 +291,7 @@ const contentMutationSchema = z.discriminatedUnion('action', [
   blogDeleteSchema,
   socialLinksUpdateSchema,
   cookieConfigUpdateSchema,
+  siteEffectsUpdateSchema,
 ]);
 
 export async function GET() {
@@ -296,6 +307,7 @@ export async function GET() {
     backend,
     updatedAt: state.updatedAt,
     cookieConfig: resolveCookieConfig(state.cookieConfig),
+    siteEffects: resolveSiteEffectsConfig(state.siteEffects),
     ...merged,
   });
 }
@@ -606,6 +618,8 @@ export async function PUT(request: Request) {
       ...input.data,
       version: prevVersion + 1,
     };
+  } else if (input.action === 'update_site_effects') {
+    state.siteEffects = input.data;
   }
 
   const saved = await saveCmsOverrides(state);
@@ -622,6 +636,7 @@ export async function PUT(request: Request) {
     backend: saved.backend,
     updatedAt: new Date().toISOString(),
     cookieConfig: resolveCookieConfig(state.cookieConfig),
+    siteEffects: resolveSiteEffectsConfig(state.siteEffects),
     ...merged,
   });
 }

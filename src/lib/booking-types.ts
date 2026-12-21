@@ -19,6 +19,7 @@ export type BookingStorageMode =
   | 'd1-binding'
   | 'worker'
   | 'd1-rest'
+  | 'prisma-local'
   | 'unconfigured';
 
 export interface AdminBookingRecord {

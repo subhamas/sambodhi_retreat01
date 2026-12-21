@@ -4,12 +4,50 @@ import { getAdminSession } from '@/lib/admin-auth';
 import {
   BOOKING_STATUSES,
   BookingStorageError,
+  deleteBookingInCloudflare,
   updateBookingStatusInCloudflare,
 } from '@/lib/cloudflare-bookings';
 
 const updateStatusSchema = z.object({
   status: z.enum(BOOKING_STATUSES as [string, ...string[]]),
 });
+
+export async function DELETE(
+  _request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const session = await getAdminSession();
+  if (!session) {
+    return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
+  }
+  if (session.role === 'editor') {
+    return NextResponse.json({ ok: false, error: 'You cannot delete bookings.' }, { status: 403 });
+  }
+
+  const { id } = await context.params;
+  if (!id) {
+    return NextResponse.json(
+      { ok: false, error: 'Missing booking id.' },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const result = await deleteBookingInCloudflare(id);
+    return NextResponse.json({ ok: true, id, mode: result.mode });
+  } catch (error) {
+    if (error instanceof BookingStorageError) {
+      return NextResponse.json(
+        { ok: false, code: error.code, error: error.message },
+        { status: error.statusCode }
+      );
+    }
+    return NextResponse.json(
+      { ok: false, code: 'CLOUDFLARE_REQUEST_FAILED', error: 'Unable to delete booking.' },
+      { status: 502 }
+    );
+  }
+}
 
 export async function PATCH(
   request: Request,

@@ -149,6 +149,12 @@ export async function storeEnquiryInCloudflare(
     createdAt: new Date().toISOString(),
   };
 
+  if (process.env.NODE_ENV === 'development') {
+    const { localPrisma } = await import('@/lib/local-prisma');
+    await localPrisma.enquiry.create({ data: enquiry });
+    return { enquiry, mode: 'prisma-local' };
+  }
+
   const db = await getBoundD1();
   if (db) {
     await ensureEnquiriesTableD1(db);
@@ -246,6 +252,20 @@ export async function listEnquiriesFromCloudflare(
 ): Promise<AdminEnquiryRecord[]> {
   const safeLimit = Math.min(Math.max(limit, 1), 200);
 
+  if (process.env.NODE_ENV === 'development') {
+    const { localPrisma } = await import('@/lib/local-prisma');
+    const rows = await localPrisma.enquiry.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: safeLimit,
+    });
+    return rows.map((row) => ({
+      ...row,
+      source: row.source === 'home' ? 'home' : 'contact',
+      property: row.property === 'dhanbad' ? 'dhanbad' : 'bodhgaya',
+      status: normalizeEnquiryStatus(row.status),
+    }));
+  }
+
   const db = await getBoundD1();
   if (db) {
     try {
@@ -297,6 +317,12 @@ export async function updateEnquiryStatusInCloudflare(
   id: string,
   status: EnquiryStatus
 ): Promise<void> {
+  if (process.env.NODE_ENV === 'development') {
+    const { localPrisma } = await import('@/lib/local-prisma');
+    await localPrisma.enquiry.update({ where: { id }, data: { status } });
+    return;
+  }
+
   const db = await getBoundD1();
   if (db) {
     await db

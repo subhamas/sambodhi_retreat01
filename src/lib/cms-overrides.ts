@@ -148,6 +148,8 @@ export type SocialLinksMap = {
   linkedin: string;
 };
 
+import type { SiteEffectsConfig } from '@/lib/site-effects-config';
+
 export interface CmsOverridesState {
   properties: Partial<Record<PropertySlug, PropertyOverride>>;
   rooms: Record<string, RoomOverride>;
@@ -158,6 +160,7 @@ export interface CmsOverridesState {
   blogPosts: BlogPostIndexItem[] | null;
   socialLinks: Partial<SocialLinksMap> | null;
   cookieConfig: Partial<CookieConfig> | null;
+  siteEffects: Partial<SiteEffectsConfig> | null;
   updatedAt: string | null;
 }
 
@@ -174,6 +177,7 @@ function emptyOverrides(): CmsOverridesState {
     blogPosts: null,
     socialLinks: null,
     cookieConfig: null,
+    siteEffects: null,
     updatedAt: null,
   };
 }

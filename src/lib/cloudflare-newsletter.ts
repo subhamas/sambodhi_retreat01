@@ -136,6 +136,34 @@ export async function storeNewsletterSubscriberInCloudflare(
   const source = (input.source || 'footer').trim() || 'footer';
   const now = new Date().toISOString();
 
+  if (process.env.NODE_ENV === 'development') {
+    const { localPrisma } = await import('@/lib/local-prisma');
+    const existing = await localPrisma.newsletterSubscriber.findUnique({
+      where: { email: normalizedEmail },
+    });
+    const subscriber = await localPrisma.newsletterSubscriber.upsert({
+      where: { email: normalizedEmail },
+      create: {
+        id: crypto.randomUUID(),
+        email: normalizedEmail,
+        source,
+        status: 'subscribed',
+        createdAt: now,
+        updatedAt: now,
+      },
+      update: { source, status: 'subscribed', updatedAt: now },
+    });
+    return {
+      subscriber: mapRowToSubscriber({
+        ...subscriber,
+        created_at: subscriber.createdAt,
+        updated_at: subscriber.updatedAt,
+      }),
+      mode: 'prisma-local',
+      alreadySubscribed: existing?.status === 'subscribed',
+    };
+  }
+
   const db = await getBoundD1();
   if (db) {
     await ensureNewsletterTableD1(db);
@@ -300,6 +328,21 @@ export async function listNewsletterSubscribersFromCloudflare(
 ): Promise<AdminNewsletterRecord[]> {
   const safeLimit = Math.min(Math.max(limit, 1), 500);
 
+  if (process.env.NODE_ENV === 'development') {
+    const { localPrisma } = await import('@/lib/local-prisma');
+    const rows = await localPrisma.newsletterSubscriber.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: safeLimit,
+    });
+    return rows.map((row) =>
+      mapRowToSubscriber({
+        ...row,
+        created_at: row.createdAt,
+        updated_at: row.updatedAt,
+      })
+    );
+  }
+
   const db = await getBoundD1();
   if (db) {
     try {
@@ -345,6 +388,15 @@ export async function updateNewsletterStatusInCloudflare(
   status: NewsletterSubscriberStatus
 ): Promise<void> {
   const now = new Date().toISOString();
+
+  if (process.env.NODE_ENV === 'development') {
+    const { localPrisma } = await import('@/lib/local-prisma');
+    await localPrisma.newsletterSubscriber.update({
+      where: { id },
+      data: { status, updatedAt: now },
+    });
+    return;
+  }
 
   const db = await getBoundD1();
   if (db) {

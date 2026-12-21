@@ -3,7 +3,7 @@
 *::after {
   box-sizing: border-box;
   scrollbar-width: thin;
-  scrollbar-color: rgba(23, 41, 30, 0.32) rgba(23, 41, 30, 0.05);
+  scrollbar-color: rgba(207, 211, 189, 0.45) var(--color-primary);
 }
 
 ::-webkit-scrollbar {
@@ -12,12 +12,11 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(23, 41, 30, 0.04);
-  border-radius: 9999px;
+  background: var(--color-primary);
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: rgba(23, 41, 30, 0.28);
+  background-color: rgba(207, 211, 189, 0.45);
   border-radius: 9999px;
   border: 2px solid transparent;
   background-clip: padding-box;
@@ -29,11 +28,11 @@
 }
 
 ::-webkit-scrollbar-thumb:active {
-  background-color: var(--color-primary-hover);
+  background-color: var(--color-accent-light);
 }
 
 ::-webkit-scrollbar-corner {
-  background: transparent;
+  background: var(--color-primary);
 }
 
 html {

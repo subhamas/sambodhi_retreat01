@@ -17,6 +17,7 @@ const mockState: CmsOverridesState = {
   blogPosts: null,
   socialLinks: null,
   cookieConfig: null,
+  siteEffects: null,
   updatedAt: null,
 };
 

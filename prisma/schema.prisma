@@ -1,0 +1,58 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Booking {
+  id           String   @id
+  referenceCode String   @unique @map("reference_code")
+  property     String
+  stayType     String   @map("stay_type")
+  selectionName String  @map("selection_name")
+  checkIn      String?  @map("check_in")
+  checkOut     String?  @map("check_out")
+  guests       String
+  guestName    String   @map("guest_name")
+  guestEmail   String   @map("guest_email")
+  guestPhone   String   @map("guest_phone")
+  notes        String?
+  status       String   @default("pending")
+  createdAt    String   @map("created_at")
+
+  @@index([property, createdAt(sort: Desc)], map: "idx_bookings_property_created")
+  @@index([guestEmail], map: "idx_bookings_email")
+  @@map("bookings")
+}
+
+model Enquiry {
+  id           String @id
+  referenceCode String @unique @map("reference_code")
+  source       String
+  property     String
+  name         String
+  email        String
+  phone        String
+  subject      String
+  message      String
+  status       String @default("new")
+  createdAt    String @map("created_at")
+
+  @@index([createdAt(sort: Desc)], map: "idx_enquiries_created")
+  @@map("enquiries")
+}
+
+model NewsletterSubscriber {
+  id        String @id
+  email     String @unique
+  source    String @default("footer")
+  status    String @default("subscribed")
+  createdAt String @map("created_at")
+  updatedAt String @map("updated_at")
+
+  @@index([createdAt(sort: Desc)], map: "idx_newsletter_created")
+  @@map("newsletter_subscribers")
+}

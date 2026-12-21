@@ -31,7 +31,7 @@ interface BookingPayload {
 function corsHeaders(env: Env): Record<string, string> {
   return {
     'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',
-    'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Booking-Secret',
   };
 }
@@ -231,6 +231,25 @@ const worker = {
         .run();
 
       return jsonResponse({ ok: true, id: bookingId, status }, 200, env);
+    }
+
+    if (request.method === 'DELETE' && url.pathname.startsWith('/bookings/')) {
+      if (!env.ADMIN_API_TOKEN) {
+        return jsonResponse({ ok: false, error: 'Admin deletes are not enabled' }, 403, env);
+      }
+
+      const auth = request.headers.get('authorization');
+      if (auth !== `Bearer ${env.ADMIN_API_TOKEN}`) {
+        return jsonResponse({ ok: false, error: 'Unauthorized' }, 401, env);
+      }
+
+      const bookingId = decodeURIComponent(url.pathname.slice('/bookings/'.length));
+      if (!bookingId) {
+        return jsonResponse({ ok: false, error: 'Missing booking id' }, 400, env);
+      }
+
+      await env.DB.prepare('DELETE FROM bookings WHERE id = ?').bind(bookingId).run();
+      return jsonResponse({ ok: true, id: bookingId }, 200, env);
     }
 
     if (request.method === 'POST' && url.pathname === '/telemetry/consent') {

@@ -16,10 +16,14 @@ import {
   Check,
   Cookie,
   Copy,
+  CloudRain,
   Database,
   Download,
+  Eye,
   ExternalLink,
+  Flower2,
   Images,
+  Leaf,
   LayoutDashboard,
   LogOut,
   Mail,
@@ -34,7 +38,9 @@ import {
   Save,
   Search,
   ShieldCheck,
+  Snowflake,
   Sparkles,
+  Sun,
   Trash2,
   Users,
   UtensilsCrossed,
@@ -52,6 +58,7 @@ import type {
   CookieConfig,
   SocialLinksMap,
 } from '@/lib/cms-overrides';
+import type { SiteEffectsConfig, SiteSeason } from '@/lib/site-effects-config';
 import {
   BOOKING_STATUSES,
   ENQUIRY_STATUSES,
@@ -83,6 +90,7 @@ type AdminTab =
   | 'venues'
   | 'dining'
   | 'blog'
+  | 'seasonal'
   | 'users';
 
 const TAB_META: Record<AdminTab, { title: string; subtitle: string }> = {
@@ -124,11 +132,43 @@ const TAB_META: Record<AdminTab, { title: string; subtitle: string }> = {
     title: 'Journal & Content',
     subtitle: 'Published editorial articles, tags, and legacy ASPX route mappings.',
   },
+  seasonal: {
+    title: 'Seasonal Effects',
+    subtitle: 'Choose the ambient seasonal effect shown across the public website.',
+  },
   users: {
     title: 'User Management',
     subtitle: 'Manage staff Admin IDs, roles, account status, and login passwords.',
   },
 };
+
+const SITE_SEASONS: Array<{ value: SiteSeason; label: string; description: string }> = [
+  {
+    value: 'spring',
+    label: 'Spring blossoms',
+    description: 'Soft blossom petals drift gently across the site.',
+  },
+  {
+    value: 'summer',
+    label: 'Summer sunlight',
+    description: 'Warm sunlight motes float through the page.',
+  },
+  {
+    value: 'autumn',
+    label: 'Autumn leaves',
+    description: 'Deciduous leaves turn slowly as they fall.',
+  },
+  {
+    value: 'rain',
+    label: 'Monsoon rain',
+    description: 'Fine rain streaks sweep down across the site.',
+  },
+  {
+    value: 'winter',
+    label: 'Winter snow',
+    description: 'Quiet snow flurries drift across the page.',
+  },
+];
 
 const ROLE_PROFILES: Record<
   AdminRole,
@@ -152,6 +192,7 @@ const ROLE_PROFILES: Record<
       'venues',
       'dining',
       'blog',
+      'seasonal',
       'users',
     ],
     canEditContent: true,
@@ -160,7 +201,7 @@ const ROLE_PROFILES: Record<
   manager: {
     label: 'Operations Manager',
     workspaceTitle: 'Operations & Estates',
-    allowedTabs: ['overview', 'bookings', 'properties', 'gallery', 'venues', 'dining', 'blog'],
+    allowedTabs: ['overview', 'bookings', 'properties', 'gallery', 'venues', 'dining', 'blog', 'seasonal'],
     canEditContent: true,
     canManageBookings: true,
   },
@@ -174,7 +215,7 @@ const ROLE_PROFILES: Record<
   editor: {
     label: 'Content Editor',
     workspaceTitle: 'Editorial & Menu Studio',
-    allowedTabs: ['overview', 'properties', 'gallery', 'venues', 'dining', 'blog'],
+    allowedTabs: ['overview', 'properties', 'gallery', 'venues', 'dining', 'blog', 'seasonal'],
     canEditContent: true,
     canManageBookings: false,
   },
@@ -191,6 +232,8 @@ function getStorageLabel(mode: BookingStorageMode): {
       return { label: 'Cloudflare Worker API', tone: 'success' };
     case 'd1-rest':
       return { label: 'Cloudflare D1 REST', tone: 'success' };
+    case 'prisma-local':
+      return { label: 'Local Prisma SQLite', tone: 'neutral' };
     case 'unconfigured':
       return { label: 'D1 Not Configured', tone: 'warning' };
   }
@@ -277,6 +320,8 @@ export function AdminDashboardClient({
   const [blogPosts, setBlogPosts] = useState<BlogPostIndexItem[]>(data.blogPosts);
   const [socialLinks, setSocialLinks] = useState<SocialLinksMap>(data.socialLinks);
   const [cookieConfig, setCookieConfig] = useState<CookieConfig>(data.cookieConfig);
+  const [siteEffects, setSiteEffects] = useState<SiteEffectsConfig>(data.siteEffects);
+  const [isSavingSiteEffects, setIsSavingSiteEffects] = useState(false);
   const [isSavingCookieConfig, setIsSavingCookieConfig] = useState(false);
   const [contentModal, setContentModal] = useState<ContentModalState>(null);
   const [isSavingContent, setIsSavingContent] = useState(false);
@@ -288,6 +333,7 @@ export function AdminDashboardClient({
   const [bookingsError, setBookingsError] = useState<string | null>(data.bookingsError);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [updatingBookingId, setUpdatingBookingId] = useState<string | null>(null);
+  const [deletingBookingId, setDeletingBookingId] = useState<string | null>(null);
   const [selectedBooking, setSelectedBooking] = useState<AdminBookingRecord | null>(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [unreadBookingIds, setUnreadBookingIds] = useState<string[]>(() =>
@@ -491,16 +537,27 @@ export function AdminDashboardClient({
     const confirmed = bookings.filter(
       (b) => b.status === 'confirmed' || b.status === 'checked_in'
     ).length;
+    const checkedIn = bookings.filter((b) => b.status === 'checked_in').length;
+    const checkedInRooms = bookings.filter(
+      (b) => b.stayType === 'rooms' && b.status === 'checked_in'
+    ).length;
     const bodhgayaCount = bookings.filter((b) => b.property === 'bodhgaya').length;
     const dhanbadCount = bookings.filter((b) => b.property === 'dhanbad').length;
     return {
       total: bookings.length,
       pending,
       confirmed,
+      checkedIn,
+      checkedInRooms,
       bodhgayaCount,
       dhanbadCount,
     };
   }, [bookings]);
+
+  const freeRooms = useMemo(
+    () => Math.max(0, allRooms.length - bookingStats.checkedInRooms),
+    [allRooms.length, bookingStats.checkedInRooms]
+  );
 
   const filteredBookings = useMemo(() => {
     const q = bookingSearch.trim().toLowerCase();
@@ -778,6 +835,33 @@ export function AdminDashboardClient({
     }
   };
 
+  const handleSaveSiteEffects = async () => {
+    setIsSavingSiteEffects(true);
+    setBookingsError(null);
+    try {
+      const res = await fetch('/api/admin/content', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'update_site_effects', data: siteEffects }),
+      });
+      const payload = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        siteEffects?: SiteEffectsConfig;
+      };
+      if (!res.ok || !payload.ok) {
+        setBookingsError(payload.error || 'Unable to save seasonal effects.');
+        return;
+      }
+      if (payload.siteEffects) setSiteEffects(payload.siteEffects);
+      setCmsNotice('Seasonal effects saved. Public pages will update shortly.');
+    } catch {
+      setBookingsError('Network error while saving seasonal effects.');
+    } finally {
+      setIsSavingSiteEffects(false);
+    }
+  };
+
   const handleStatusChange = async (id: string, nextStatus: BookingStatus) => {
     setUpdatingBookingId(id);
     setBookingsError(null);
@@ -802,6 +886,35 @@ export function AdminDashboardClient({
       setBookingsError('Network error while updating booking status.');
     } finally {
       setUpdatingBookingId(null);
+    }
+  };
+
+  const handleDeleteBooking = async (booking: AdminBookingRecord) => {
+    if (!window.confirm(`Delete booking ${booking.referenceCode}? This cannot be undone.`)) {
+      return;
+    }
+
+    setDeletingBookingId(booking.id);
+    setBookingsError(null);
+    try {
+      const res = await fetch(`/api/admin/bookings/${encodeURIComponent(booking.id)}`, {
+        method: 'DELETE',
+      });
+      const payload = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !payload.ok) {
+        setBookingsError(payload.error || 'Unable to delete booking.');
+        return;
+      }
+
+      setBookings((prev) => prev.filter((item) => item.id !== booking.id));
+      setSelectedBooking((prev) => (prev?.id === booking.id ? null : prev));
+      setUnreadBookingIds((prev) => prev.filter((id) => id !== booking.id));
+      knownBookingIdsRef.current.delete(booking.id);
+      setCmsNotice(`Booking ${booking.referenceCode} deleted.`);
+    } catch {
+      setBookingsError('Network error while deleting booking.');
+    } finally {
+      setDeletingBookingId(null);
     }
   };
 
@@ -935,6 +1048,7 @@ export function AdminDashboardClient({
         { id: 'venues', label: 'Venues & Experiences', icon: Sparkles },
         { id: 'dining', label: 'Dining & Menu', icon: UtensilsCrossed },
         { id: 'blog', label: 'Blog & Content', icon: BookOpen },
+        { id: 'seasonal', label: 'Seasonal Effects', icon: Leaf },
       ],
     },
     {
@@ -1702,10 +1816,60 @@ export function AdminDashboardClient({
 
                 <div className={styles.kpiCard}>
                   <div className={styles.kpiHeader}>
-                    <span>Estates &amp; Rooms</span>
+                    <span>Pending Booking</span>
+                    <button
+                      type="button"
+                      className={`${styles.kpiIconChip} ${styles.kpiIconAmber}`}
+                      onClick={() => {
+                        setBookingStatusFilter('pending');
+                        setActiveTab('bookings');
+                      }}
+                      aria-label="View pending bookings"
+                      style={{ border: 'none', cursor: 'pointer' }}
+                    >
+                      <Bell size={17} />
+                    </button>
+                  </div>
+                  <div className={styles.kpiValue}>{bookingStats.pending}</div>
+                  <div className={styles.kpiMeta}>
+                    <span>
+                      <strong style={{ color: '#b45309' }}>Action needed</strong> · Awaiting
+                      confirmation
+                    </span>
+                  </div>
+                </div>
+
+                <div className={styles.kpiCard}>
+                  <div className={styles.kpiHeader}>
+                    <span>Total Checked-In</span>
                     <button
                       type="button"
                       className={`${styles.kpiIconChip} ${styles.kpiIconGreen}`}
+                      onClick={() => {
+                        setBookingStatusFilter('checked_in');
+                        setActiveTab('bookings');
+                      }}
+                      aria-label="View checked-in guests"
+                      style={{ border: 'none', cursor: 'pointer' }}
+                    >
+                      <Users size={17} />
+                    </button>
+                  </div>
+                  <div className={styles.kpiValue}>{bookingStats.checkedIn}</div>
+                  <div className={styles.kpiMeta}>
+                    <span>
+                      <strong style={{ color: '#145235' }}>In-house</strong> ·{' '}
+                      {bookingStats.checkedInRooms} rooms occupied
+                    </span>
+                  </div>
+                </div>
+
+                <div className={styles.kpiCard}>
+                  <div className={styles.kpiHeader}>
+                    <span>Total Free Rooms</span>
+                    <button
+                      type="button"
+                      className={`${styles.kpiIconChip} ${styles.kpiIconPurple}`}
                       onClick={() => setActiveTab('properties')}
                       aria-label="View properties and rooms"
                       style={{ border: 'none', cursor: 'pointer' }}
@@ -1713,59 +1877,11 @@ export function AdminDashboardClient({
                       <BedDouble size={17} />
                     </button>
                   </div>
-                  <div className={styles.kpiValue}>{allRooms.length}</div>
+                  <div className={styles.kpiValue}>{freeRooms}</div>
                   <div className={styles.kpiMeta}>
                     <span>
-                      <strong style={{ color: '#15803d' }}>{properties.length} estates</strong> ·{' '}
-                      {allVenues.length} event venues
-                    </span>
-                  </div>
-                </div>
-
-                <div className={styles.kpiCard}>
-                  <div className={styles.kpiHeader}>
-                    <span>Cloudflare D1</span>
-                    <button
-                      type="button"
-                      className={`${styles.kpiIconChip} ${styles.kpiIconPurple}`}
-                      onClick={() => setActiveTab('database')}
-                      aria-label="Inspect Cloudflare D1"
-                      style={{ border: 'none', cursor: 'pointer' }}
-                    >
-                      <Database size={17} />
-                    </button>
-                  </div>
-                  <div className={styles.kpiValue}>
-                    {dbInfo.connected ? dbInfo.tables.length : 0}
-                  </div>
-                  <div className={styles.kpiMeta}>
-                    <span>
-                      <strong style={{ color: '#145235' }}>
-                        {dbInfo.connected ? 'Live' : 'Offline'}
-                      </strong>{' '}
-                      · {dbInfo.consentEventsCount} consent logs
-                    </span>
-                  </div>
-                </div>
-
-                <div className={styles.kpiCard}>
-                  <div className={styles.kpiHeader}>
-                    <span>Menu &amp; Journal</span>
-                    <button
-                      type="button"
-                      className={`${styles.kpiIconChip} ${styles.kpiIconAmber}`}
-                      onClick={() => setActiveTab('dining')}
-                      aria-label="View dining menu"
-                      style={{ border: 'none', cursor: 'pointer' }}
-                    >
-                      <UtensilsCrossed size={17} />
-                    </button>
-                  </div>
-                  <div className={styles.kpiValue}>{menuItems.length}</div>
-                  <div className={styles.kpiMeta}>
-                    <span>
-                      <strong style={{ color: '#b45309' }}>{blogPosts.length} posts</strong> ·
-                      Editable catalog
+                      <strong style={{ color: '#15803d' }}>{allRooms.length} total</strong> ·{' '}
+                      {properties.length} estates
                     </span>
                   </div>
                 </div>
@@ -2872,8 +2988,8 @@ export function AdminDashboardClient({
 
           {activeTab === 'bookings' ? (
             <section className={styles.card}>
-              <div className={styles.toolbar}>
-                <div className={styles.filterGroup}>
+              <div className={`${styles.toolbar} ${styles.bookingToolbar}`}>
+                <div className={`${styles.filterGroup} ${styles.bookingFilters}`}>
                   {(
                     [
                       { id: 'all', label: 'All Properties' },
@@ -2894,7 +3010,7 @@ export function AdminDashboardClient({
                   ))}
                   <input
                     type="search"
-                    className={styles.input}
+                    className={`${styles.input} ${styles.bookingSearch}`}
                     placeholder="Search ref, guest, email, phone, room…"
                     value={bookingSearch}
                     onChange={(e) => setBookingSearch(e.target.value)}
@@ -2945,7 +3061,7 @@ export function AdminDashboardClient({
                 </div>
               ) : (
                 <div className={styles.tableWrap}>
-                  <table className={styles.table}>
+                  <table className={`${styles.table} ${styles.bookingTable}`}>
                     <thead>
                       <tr>
                         <th>Reference</th>
@@ -2956,7 +3072,7 @@ export function AdminDashboardClient({
                         <th>Guests</th>
                         <th>Status</th>
                         <th>Created</th>
-                        <th>Details</th>
+                        <th>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -3005,13 +3121,27 @@ export function AdminDashboardClient({
                             </td>
                             <td>{formatDate(b.createdAt)}</td>
                             <td>
-                              <button
-                                type="button"
-                                className={styles.btn}
-                                onClick={() => setSelectedBooking(b)}
-                              >
-                                Inspect
-                              </button>
+                              <div className={styles.bookingActions}>
+                                <button
+                                  type="button"
+                                  className={`${styles.btn} ${styles.btnIconOnly}`}
+                                  onClick={() => setSelectedBooking(b)}
+                                  aria-label={`View booking ${b.referenceCode}`}
+                                  title="View booking"
+                                >
+                                  <Eye size={15} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className={`${styles.btn} ${styles.btnIconOnly} ${styles.btnDanger}`}
+                                  onClick={() => void handleDeleteBooking(b)}
+                                  disabled={deletingBookingId === b.id}
+                                  aria-label={`Delete booking ${b.referenceCode}`}
+                                  title="Delete booking"
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              </div>
                             </td>
                           </tr>
                         );
@@ -4764,6 +4894,108 @@ export function AdminDashboardClient({
             </section>
           ) : null}
 
+          {activeTab === 'seasonal' ? (
+            <section className={styles.card}>
+              <div className={styles.cardHeader}>
+                <div>
+                  <h2 className={styles.cardTitle}>Public site atmosphere</h2>
+                  <p className={styles.cardDesc}>
+                    Set the ambient effect shown across public pages. It stays hidden in the admin panel.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className={`${styles.btn} ${styles.btnPrimary}`}
+                  onClick={() => void handleSaveSiteEffects()}
+                  disabled={isSavingSiteEffects}
+                >
+                  <Save size={15} />
+                  <span>{isSavingSiteEffects ? 'Saving…' : 'Save effects'}</span>
+                </button>
+              </div>
+
+              <label className={styles.siteEffectsToggle}>
+                <input
+                  type="checkbox"
+                  checked={siteEffects.enabled}
+                  onChange={(event) =>
+                    setSiteEffects((prev) => ({ ...prev, enabled: event.target.checked }))
+                  }
+                />
+                <span>
+                  <strong>Show seasonal effects on the public site</strong>
+                  <small>Turn this off to remove leaves, blossoms, sunlight, rain, and snow.</small>
+                </span>
+                <span
+                  className={`${styles.badge} ${siteEffects.enabled ? styles.badgeSuccess : styles.badgeNeutral}`}
+                >
+                  {siteEffects.enabled ? 'Live' : 'Off'}
+                </span>
+              </label>
+
+              <div className={styles.siteEffectsGrid}>
+                <label className={styles.fieldGroup}>
+                  <span className={styles.fieldLabel}>Seasonal effect</span>
+                  <select
+                    className={styles.select}
+                    value={siteEffects.season}
+                    onChange={(event) =>
+                      setSiteEffects((prev) => ({
+                        ...prev,
+                        season: event.target.value as SiteSeason,
+                      }))
+                    }
+                  >
+                    {SITE_SEASONS.map((season) => (
+                      <option key={season.value} value={season.value}>
+                        {season.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className={styles.fieldGroup}>
+                  <span className={styles.fieldLabel}>Amount on screen</span>
+                  <select
+                    className={styles.select}
+                    value={siteEffects.intensity}
+                    onChange={(event) =>
+                      setSiteEffects((prev) => ({
+                        ...prev,
+                        intensity: event.target.value as SiteEffectsConfig['intensity'],
+                      }))
+                    }
+                  >
+                    <option value="subtle">Subtle</option>
+                    <option value="balanced">Balanced</option>
+                    <option value="rich">More visible</option>
+                  </select>
+                </label>
+              </div>
+
+              <div className={styles.siteEffectsPreview}>
+                <span className={styles.siteEffectsPreviewIcon} aria-hidden="true">
+                  {siteEffects.season === 'spring' ? <Flower2 size={20} /> : null}
+                  {siteEffects.season === 'summer' ? <Sun size={20} /> : null}
+                  {siteEffects.season === 'autumn' ? <Leaf size={20} /> : null}
+                  {siteEffects.season === 'rain' ? <CloudRain size={20} /> : null}
+                  {siteEffects.season === 'winter' ? <Snowflake size={20} /> : null}
+                </span>
+                <div>
+                  <div className={styles.siteEffectsPreviewTitle}>
+                    {SITE_SEASONS.find((season) => season.value === siteEffects.season)?.label}
+                  </div>
+                  <p className={styles.cardDesc}>
+                    {SITE_SEASONS.find((season) => season.value === siteEffects.season)?.description}
+                  </p>
+                </div>
+                <span className={styles.siteEffectsMotionNote}>
+                  Respects reduced-motion settings
+                </span>
+              </div>
+            </section>
+          ) : null}
+
           {activeTab === 'users' ? (
             <>
               <section className={styles.card}>
@@ -4974,7 +5206,7 @@ export function AdminDashboardClient({
           onClick={() => setSelectedBooking(null)}
         >
           <div
-            className={styles.modal}
+            className={`${styles.modal} ${styles.bookingModal}`}
             data-lenis-prevent
             onClick={(e) => e.stopPropagation()}
           >
@@ -5000,7 +5232,7 @@ export function AdminDashboardClient({
               </button>
             </div>
 
-            <div className={styles.detailList} style={{ marginBottom: '1rem' }}>
+            <div className={`${styles.detailList} ${styles.bookingDetailList}`}>
               <div className={styles.detailItem}>
                 <div className={styles.detailLabel}>Check-in</div>
                 <div className={styles.detailValue}>
