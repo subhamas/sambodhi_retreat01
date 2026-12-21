@@ -16,7 +16,7 @@ export const CONSENT_NOTICES = {
   en: {
     title: 'Your Privacy & Cookie Choices',
     intro:
-      'Optional cookies and third-party services stay off until you allow them. You can adjust your preferences below anytime.',
+      'All cookies and third-party services are enabled by default for the best experience. You can adjust your preferences below anytime.',
     necessaryTitle: 'Strictly Necessary',
     necessaryBadge: 'REQUIRED',
     necessaryDesc:
@@ -41,7 +41,7 @@ export const CONSENT_NOTICES = {
   hi: {
     title: 'आपकी गोपनीयता और कुकी विकल्प',
     intro:
-      'जब तक आप अनुमति नहीं देते, वैकल्पिक कुकीज़ और तृतीय-पक्ष सेवाएँ बंद रहती हैं। आप नीचे अपनी प्राथमिकताएँ कभी भी बदल सकते हैं।',
+      'बेहतर अनुभव के लिए सभी कुकीज़ और तृतीय-पक्ष सेवाएँ डिफ़ॉल्ट रूप से सक्रिय हैं। आप नीचे अपनी प्राथमिकताएँ कभी भी बदल सकते हैं।',
     necessaryTitle: 'अत्यंत आवश्यक',
     necessaryBadge: 'आवश्यक',
     necessaryDesc:
@@ -70,8 +70,8 @@ export const DEFAULT_COOKIE_CONFIG: CookieConfig = {
   bannerTitle: CONSENT_NOTICES.en.title,
   bannerMessage: CONSENT_NOTICES.en.intro,
   cookieMaxAgeDays: 180,
-  defaultAnalytics: false,
-  defaultPersonalization: false,
+  defaultAnalytics: true,
+  defaultPersonalization: true,
   collectDeviceInfo: true,
   privacyPolicyUrl: '/privacy-policy',
   version: 2,

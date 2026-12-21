@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { Footer } from '@/components/layout/footer/Footer';
 import { CookieConsentBanner } from '@/components/shared/CookieConsentBanner';
 import { computeNoticeHash, maskClientIp } from '@/lib/consent-audit';
 
@@ -33,9 +34,48 @@ describe('Consent Audit & Cookie Choices', () => {
     expect(screen.getByText('Analytics')).toBeInTheDocument();
     expect(screen.getByText('Advertising & Remarketing')).toBeInTheDocument();
 
+    expect(screen.getByRole('checkbox', { name: 'Strictly Necessary' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Third-Party Videos & Maps' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Analytics' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Advertising & Remarketing' })).toBeChecked();
+
     fireEvent.click(screen.getByRole('button', { name: 'हिन्दी' }));
     expect(
       screen.getByRole('heading', { name: /आपकी गोपनीयता और कुकी विकल्प/i })
     ).toBeInTheDocument();
+  });
+
+  it('opens cookie preferences when clicking the footer Cookie Preferences button', async () => {
+    localStorage.setItem(
+      'sambodhi_cookie_consent_v2',
+      JSON.stringify({
+        choice: 'essential',
+        analyticsEnabled: false,
+        marketingEnabled: false,
+        videosMapsEnabled: false,
+        personalizationEnabled: false,
+        language: 'en',
+        preferredProperty: null,
+        updatedAt: new Date().toISOString(),
+      })
+    );
+
+    render(
+      <>
+        <CookieConsentBanner />
+        <Footer />
+      </>
+    );
+
+    expect(
+      screen.queryByRole('heading', { name: /Your Privacy & Cookie Choices/i })
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Cookie Preferences/i }));
+
+    expect(
+      await screen.findByRole('heading', { name: /Your Privacy & Cookie Choices/i })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Analytics' })).not.toBeChecked();
   });
 });

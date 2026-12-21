@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { OPEN_COOKIE_PREFERENCES_EVENT } from '@/components/shared/CookieConsentBanner';
 import { NewsletterForm } from '@/components/shared/NewsletterForm';
 import { BRAND } from '@/data/brand';
 import { useLiveContent } from '@/lib/use-live-content';
@@ -159,6 +160,13 @@ export function HomeFooter() {
             >
               Cancellation &amp; Refunds
             </Link>
+            <button
+              type="button"
+              className={`${styles.legalLink} ${styles.legalLinkButton}`}
+              onClick={() => window.dispatchEvent(new CustomEvent(OPEN_COOKIE_PREFERENCES_EVENT))}
+            >
+              Cookie Preferences
+            </button>
           </div>
         </div>
       </div>

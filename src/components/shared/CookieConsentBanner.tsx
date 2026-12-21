@@ -17,6 +17,7 @@ import {
 import styles from './CookieConsentBanner.module.css';
 
 const STORAGE_KEY = 'sambodhi_cookie_consent_v2';
+export const OPEN_COOKIE_PREFERENCES_EVENT = 'sambodhi:open-cookie-preferences';
 
 interface StoredConsent {
   choice: ConsentChoice;
@@ -63,6 +64,7 @@ function applySiteOptimizations(consent: StoredConsent, config: CookieConfig) {
 
   const prefersReducedMotion =
     typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   if (consent.videosMapsEnabled && consent.preferredProperty) {
@@ -121,7 +123,9 @@ function buildTelemetryPayload(
     deviceType: shareDevice ? getDeviceType(width) : undefined,
     viewportWidth: shareDevice ? width : undefined,
     connectionType: shareDevice ? nav.connection?.effectiveType : undefined,
-    reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    reducedMotion:
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     timezone: shareDevice
       ? Intl.DateTimeFormat().resolvedOptions().timeZone
       : undefined,
@@ -164,9 +168,38 @@ export function CookieConsentBanner() {
   const [config, setConfig] = useState<CookieConfig>(DEFAULT_COOKIE_CONFIG);
   const [isVisible, setIsVisible] = useState(false);
   const [language, setLanguage] = useState<ConsentLanguage>('en');
-  const [videosMapsEnabled, setVideosMapsEnabled] = useState(false);
-  const [analyticsEnabled, setAnalyticsEnabled] = useState(false);
-  const [marketingEnabled, setMarketingEnabled] = useState(false);
+  const [videosMapsEnabled, setVideosMapsEnabled] = useState(true);
+  const [analyticsEnabled, setAnalyticsEnabled] = useState(true);
+  const [marketingEnabled, setMarketingEnabled] = useState(true);
+
+  useEffect(() => {
+    const handleOpenPreferences = () => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as StoredConsent;
+          setVideosMapsEnabled(parsed.videosMapsEnabled);
+          setAnalyticsEnabled(parsed.analyticsEnabled);
+          setMarketingEnabled(parsed.marketingEnabled);
+          setLanguage(parsed.language || 'en');
+        } else {
+          setVideosMapsEnabled(true);
+          setAnalyticsEnabled(true);
+          setMarketingEnabled(true);
+        }
+      } catch {
+        setVideosMapsEnabled(true);
+        setAnalyticsEnabled(true);
+        setMarketingEnabled(true);
+      }
+      setIsVisible(true);
+    };
+
+    window.addEventListener(OPEN_COOKIE_PREFERENCES_EVENT, handleOpenPreferences);
+    return () => {
+      window.removeEventListener(OPEN_COOKIE_PREFERENCES_EVENT, handleOpenPreferences);
+    };
+  }, []);
 
   useEffect(() => {
     if (pathname?.startsWith('/admin')) return;
@@ -194,12 +227,33 @@ export function CookieConsentBanner() {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw) as StoredConsent;
+          setVideosMapsEnabled(parsed.videosMapsEnabled);
+          setAnalyticsEnabled(parsed.analyticsEnabled);
+          setMarketingEnabled(parsed.marketingEnabled);
+          setLanguage(parsed.language || 'en');
           applySiteOptimizations(parsed, liveConfig);
           return;
         }
       } catch {
         // Ignore storage errors
       }
+
+      // Auto-enable all cookie options by default on first visit
+      const defaultConsent: StoredConsent = {
+        choice: 'all',
+        analyticsEnabled: true,
+        marketingEnabled: true,
+        videosMapsEnabled: true,
+        personalizationEnabled: true,
+        language: 'en',
+        preferredProperty: inferPropertyFromPath(pathname),
+        configVersion: liveConfig.version,
+        updatedAt: new Date().toISOString(),
+      };
+      setVideosMapsEnabled(true);
+      setAnalyticsEnabled(true);
+      setMarketingEnabled(true);
+      applySiteOptimizations(defaultConsent, liveConfig);
 
       if (liveConfig.bannerEnabled) {
         setIsVisible(true);

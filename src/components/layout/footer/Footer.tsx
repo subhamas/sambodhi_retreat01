@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { OPEN_COOKIE_PREFERENCES_EVENT } from '@/components/shared/CookieConsentBanner';
 import { NewsletterForm } from '@/components/shared/NewsletterForm';
 import { BRAND } from '@/data/brand';
 import { DHANBAD_PROPERTY } from '@/data/properties/dhanbad';
@@ -126,6 +127,13 @@ export function Footer() {
             <Link href={BRAND.legalRoutes.terms} className={styles.link}>
               Terms &amp; Conditions
             </Link>
+            <button
+              type="button"
+              className={`${styles.link} ${styles.linkButton}`}
+              onClick={() => window.dispatchEvent(new CustomEvent(OPEN_COOKIE_PREFERENCES_EVENT))}
+            >
+              Cookie Preferences
+            </button>
           </div>
         </div>
       </div>
