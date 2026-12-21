@@ -170,6 +170,14 @@ Install dependencies:
 npm install
 ```
 
+Create a local environment file from the template before configuring the app:
+
+```bash
+Copy-Item .env.example .env.local
+```
+
+Set the values needed for your setup in `.env.local`. The file is ignored by Git; keep passwords, API tokens, and other secrets there or in your hosting provider's secret manager. Do not commit `.env.local`.
+
 Run the development server:
 
 ```bash
@@ -177,6 +185,60 @@ npm run dev
 ```
 
 Open `http://localhost:3000` in your browser.
+
+### Environment variables
+
+| Variable | Required for | Notes |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | Public site metadata | Canonical site URL. Defaults to `https://www.sambodhiretreat.org`. |
+| `NEXT_PUBLIC_WHATSAPP_NUMBER` | WhatsApp links | Optional; leave unset to hide WhatsApp links. |
+| `ADMIN_USERNAME` | Admin login | Primary admin username. Defaults to `admin`; set explicitly for every deployed environment. |
+| `ADMIN_PASSWORD` | Admin login | Primary admin password. Set a unique, strong value outside source control. |
+| `ADMIN_SESSION_SECRET` | Admin sessions | Long random signing secret. Set explicitly in production. |
+| `CLOUDFLARE_BOOKING_WORKER_URL` | Worker-backed bookings | URL of the standalone booking Worker. |
+| `CLOUDFLARE_BOOKING_SECRET` | Worker-backed bookings | Optional shared secret expected by the Worker. |
+| `CLOUDFLARE_ACCOUNT_ID` | Direct D1 REST access | Cloudflare account identifier. |
+| `CLOUDFLARE_D1_DATABASE_ID` | Direct D1 REST access | D1 database identifier. |
+| `CLOUDFLARE_API_TOKEN` | Direct D1 REST access | Cloudflare API token with only the required D1 permissions. |
+| `CLOUDFLARE_ADMIN_API_TOKEN` | Admin Worker operations | Token used by admin operations against the booking Worker. |
+
+The D1 binding configured in `wrangler.jsonc` is used automatically when running on Cloudflare Workers. For local development or another host, configure the Worker URL or the direct D1 REST variables as applicable. See `.env.example` for a copyable template.
+
+### Admin access and user roles
+
+Open `/admin` and sign in with the primary account configured through `ADMIN_USERNAME` and `ADMIN_PASSWORD`. The Users & RBAC area manages additional accounts; it shows usernames and roles, not passwords. Set or reset account passwords through the admin interface. User records are stored in Cloudflare D1 when available, otherwise in the local `.data/admin-users.json` file.
+
+| Role | Access |
+| --- | --- |
+| `super_admin` | Full admin access, including user and system management. |
+| `manager` | Operational access and content editing. |
+| `front_desk` | Booking and guest enquiry operations. |
+| `editor` | Content editing. |
+
+Never put real account passwords in this README, source files, or commits. The application contains development fallback credentials for the primary account and seeded role examples when no users are configured; override the primary credentials and replace or disable seeded accounts before deploying publicly. If any credential has been exposed, rotate it in the environment or admin console.
+
+### Main admin features
+
+- Review bookings, enquiries, and newsletter subscribers.
+- Edit supported property, venue, dining, blog, and gallery content.
+- Upload media and manage user access by role.
+- Inspect database and cookie configuration status.
+
+Public booking and enquiry endpoints are under `src/app/api/`. Admin endpoints are under `src/app/api/admin/` and require an authenticated admin session.
+
+### Cloudflare setup
+
+For Workers deployment, configure the D1 database binding and migrations in `wrangler.jsonc` and `cloudflare/`. The repository includes a standalone booking Worker at `cloudflare/src/worker.ts` with its Wrangler configuration at `cloudflare/wrangler.toml`. Keep Cloudflare API tokens in deployment secrets or local ignored environment files, never in tracked config.
+
+Typical local commands:
+
+```bash
+npm run cf:build
+npm run cf:preview
+npm run cf:deploy
+```
+
+Deploy only from an authorized Cloudflare account and confirm the intended environment before running `cf:deploy`.
 
 ---
 
