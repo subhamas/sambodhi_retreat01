@@ -78,8 +78,13 @@ export function SiteMotionController() {
     const mainEl = document.getElementById('main');
     if (!mainEl) return;
 
-    const { gsap, ScrollTrigger, SplitText } = getGsapPlugins();
     const isMobile = isMobileViewport();
+    // The landing page has its own lightweight mobile reveal choreography.
+    // Avoid adding a second set of heading reveals and scrubbed image parallax
+    // on top of those effects while the user is scrolling.
+    if (pathname === '/' && isMobile) return;
+
+    const { gsap, ScrollTrigger, SplitText } = getGsapPlugins();
     const vh = window.innerHeight || 900;
     const splits: Array<ReturnType<typeof SplitText.create>> = [];
 

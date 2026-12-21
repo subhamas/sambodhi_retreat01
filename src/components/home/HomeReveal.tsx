@@ -38,6 +38,19 @@ export function HomeReveal({
 
     const ctx = gsap.context(() => {
       if (variant === 'text-reveal') {
+        if (isMobile) {
+          gsap.from(el, {
+            opacity: 0,
+            y: 8,
+            duration: 0.45,
+            delay,
+            ease: 'power2.out',
+            clearProps: 'transform,opacity',
+            scrollTrigger: { trigger: el, start: 'top 88%', once: true },
+          });
+          return;
+        }
+
         split = SplitText.create(el, {
           type: 'lines,words',
           mask: 'lines',
@@ -88,7 +101,7 @@ export function HomeReveal({
       if (variant === 'clip-reveal') {
         gsap.from(el, {
           opacity: 0,
-          scale: isMobile ? 1.01 : 1.03,
+          scale: isMobile ? 1 : 1.03,
           y: isMobile ? 12 : 18,
           duration: isMobile ? 0.72 : 0.95,
           delay,

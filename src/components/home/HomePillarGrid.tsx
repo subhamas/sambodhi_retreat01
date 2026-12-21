@@ -10,14 +10,6 @@ interface HomePillarGridProps {
   svgClassName?: string;
 }
 
-function clamp01(value: number): number {
-  return Math.max(0, Math.min(1, value));
-}
-
-function segmentProgress(progress: number, start: number, end: number): number {
-  return clamp01((progress - start) / Math.max(0.0001, end - start));
-}
-
 export function HomePillarGrid({
   children,
   className,
@@ -152,73 +144,25 @@ export function HomePillarGrid({
       return () => ctx.revert();
     }
 
-    // Mobile: progressive scroll-scrubbed Card 1 -> Line 1 -> Card 2 -> Line 2 -> Card 3 -> Line 3 -> Card 4
-    const pathEls = pathRefs.current.slice(0, 3);
-    const lengths = pathEls.map((p) => {
-      if (!p) return 0;
-      const len = p.getTotalLength();
-      p.style.strokeDasharray = `${len}`;
-      p.style.strokeDashoffset = `${len}`;
-      return len;
-    });
-
-    const cardRanges: Array<[number, number]> = [
-      [0.0, 0.14],
-      [0.34, 0.48],
-      [0.66, 0.78],
-      [0.9, 1.0],
-    ];
-    const lineRanges: Array<[number, number]> = [
-      [0.14, 0.34],
-      [0.48, 0.66],
-      [0.78, 0.9],
-    ];
-
-    const applyProgress = (progress: number) => {
-      items.forEach((card, idx) => {
-        const [start, end] = cardRanges[idx] ?? [0, 1];
-        const p = segmentProgress(progress, start, end);
-        const eased = 1 - Math.pow(1 - p, 2);
-        card.style.opacity = eased.toFixed(3);
-        const y = (1 - eased) * 10;
-        const scale = 0.94 + eased * 0.06;
-        card.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
-
-        if (p > 0.02 && p < 0.98) {
-          const glowAlpha = Math.sin(p * Math.PI) * 0.45;
-          card.style.boxShadow = `0 0 18px rgba(198, 166, 103, ${glowAlpha.toFixed(3)}), 0 4px 14px rgba(18, 36, 30, 0.08)`;
-          card.style.borderColor = 'rgba(198, 166, 103, 0.65)';
-        } else {
-          card.style.boxShadow = '';
-          card.style.borderColor = '';
-        }
-      });
-
-      pathEls.forEach((pathEl, idx) => {
-        const len = lengths[idx] ?? 0;
-        if (!pathEl || len <= 0) return;
-        const [start, end] = lineRanges[idx] ?? [0, 1];
-        const p = segmentProgress(progress, start, end);
-        pathEl.style.strokeDashoffset = `${(len * (1 - p)).toFixed(2)}`;
-
-        if (p > 0.01 && p < 0.99) {
-          pathEl.style.filter = 'drop-shadow(0 0 5px rgba(198, 166, 103, 0.72))';
-        } else {
-          pathEl.style.filter = '';
-        }
-      });
-    };
-
-    applyProgress(0);
-
+    // Mobile uses a one-time, lightweight reveal instead of animating shadows and SVG paths on every scroll frame.
     const ctx = gsap.context(() => {
-      ScrollTrigger.create({
-        trigger: listEl,
-        start: 'top 84%',
-        end: 'bottom 46%',
-        scrub: 0.35,
-        onUpdate: (self) => applyProgress(self.progress),
-      });
+      gsap.fromTo(
+        items,
+        { opacity: 0, y: 8 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.42,
+          stagger: 0.06,
+          ease: 'power2.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: listEl,
+            start: 'top 84%',
+            once: true,
+          },
+        }
+      );
     }, listRef);
 
     return () => {

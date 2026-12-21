@@ -73,6 +73,7 @@ export function LoadingCurtain() {
     if (!fabricEl) return;
 
     const { gsap } = getGsapPlugins();
+    const isMobile = window.matchMedia('(max-width: 767px)').matches;
 
     if (phase === 'visible') {
       const ctx = gsap.context(() => {
@@ -85,6 +86,7 @@ export function LoadingCurtain() {
           transformOrigin: 'top center',
           transformPerspective: 1200,
         });
+        if (isMobile) return;
         gsap.to(fabricEl, {
           skewX: 0.55,
           scaleX: 1.03,
@@ -132,11 +134,11 @@ export function LoadingCurtain() {
         // 2. Upward pull: fabric stretches slightly under inertia and billows as it clears
         tl.to(fabricEl, {
           y: '-116%',
-          scaleY: 1.08,
-          scaleX: 0.97,
-          skewX: -1.3,
-          rotateX: 9,
-          duration: 0.66,
+          scaleY: isMobile ? 1 : 1.08,
+          scaleX: isMobile ? 1 : 0.97,
+          skewX: isMobile ? 0 : -1.3,
+          rotateX: isMobile ? 0 : 9,
+          duration: isMobile ? 0.52 : 0.66,
           ease: 'power3.inOut',
         });
       }, curtainRef);

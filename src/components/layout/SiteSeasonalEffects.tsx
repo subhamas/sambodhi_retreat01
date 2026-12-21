@@ -400,6 +400,7 @@ export function SiteSeasonalEffects() {
     let frameId = 0;
     let elapsed = 0;
     let lastTime = performance.now();
+    let lastRenderAt = 0;
     let pointerX = -1000;
     let pointerY = -1000;
     let particles: Particle[] = [];
@@ -413,15 +414,18 @@ export function SiteSeasonalEffects() {
       height = window.innerHeight;
       isMobile = width < 768;
       isTablet = width >= 768 && width < 1024;
-      const ratio = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
+      const ratio = Math.min(window.devicePixelRatio || 1, isMobile ? 1 : 2);
       canvas.width = Math.floor(width * ratio);
       canvas.height = Math.floor(height * ratio);
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 
-      const scaleFactor = isMobile ? 0.55 : isTablet ? 0.78 : 1;
+      const scaleFactor = isMobile ? 0.36 : isTablet ? 0.78 : 1;
       const targetCount = Math.max(
-        isMobile ? 8 : 12,
-        Math.round(BASE_COUNTS[config.season][config.intensity] * scaleFactor)
+        isMobile ? 5 : 12,
+        Math.min(
+          isMobile ? 22 : Number.POSITIVE_INFINITY,
+          Math.round(BASE_COUNTS[config.season][config.intensity] * scaleFactor)
+        )
       );
       particles = Array.from({ length: targetCount }, (_, i) =>
         createParticle(width, height, config.season, i, true)
@@ -451,6 +455,11 @@ export function SiteSeasonalEffects() {
     };
 
     const frame = (now: number) => {
+      if (isMobile && now - lastRenderAt < 1000 / 30) {
+        frameId = window.requestAnimationFrame(frame);
+        return;
+      }
+      lastRenderAt = now;
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
 

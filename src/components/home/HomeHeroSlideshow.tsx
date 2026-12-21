@@ -61,9 +61,12 @@ export function HomeHeroSlideshow() {
     if (!heroEl || !pinEl || prefersReducedMotion()) return;
 
     const { gsap } = getGsapPlugins();
+    const isMobile = window.matchMedia('(max-width: 767px)').matches;
     let currentIndex = 0;
     let intervalId: number | undefined;
     let playIntro: (() => void) | undefined;
+    let cleanupSlideshow = () => {};
+    let heroIsVisible = false;
 
     const ctx = gsap.context(() => {
       const slides = slideRefs.current.filter(
@@ -76,7 +79,7 @@ export function HomeHeroSlideshow() {
       slides.forEach((slide, index) => {
         gsap.set(slide, {
           opacity: index === 0 ? 1 : 0,
-          scale: index === 0 ? 1.05 : 1.0,
+          scale: index === 0 && !isMobile ? 1.05 : 1.0,
           zIndex: index === 0 ? 1 : 0,
         });
       });
@@ -84,13 +87,13 @@ export function HomeHeroSlideshow() {
       if (stageRef.current) {
         gsap.from(stageRef.current, {
           opacity: 0.72,
-          duration: 1.4,
+          duration: isMobile ? 0.55 : 1.4,
           ease: 'power2.out',
           clearProps: 'opacity',
         });
       }
 
-      if (slides[0]) {
+      if (slides[0] && !isMobile) {
         gsap.to(slides[0], {
           scale: 1.0,
           duration: 7.2,
@@ -101,7 +104,15 @@ export function HomeHeroSlideshow() {
       // Entrance animation (waits for LoadingCurtain to finish and unmount)
       const introTl = gsap.timeline({ paused: true });
 
-      if (chars.length > 0) {
+      if (isMobile && titleRef.current) {
+        introTl.from(titleRef.current, {
+          y: 12,
+          opacity: 0,
+          duration: 0.72,
+          ease: 'power2.out',
+          clearProps: 'transform,opacity',
+        });
+      } else if (chars.length > 0) {
         introTl.from(chars, {
           yPercent: 110,
           opacity: 0,
@@ -121,7 +132,7 @@ export function HomeHeroSlideshow() {
           {
             opacity: 0,
             y: 16,
-            duration: 0.8,
+            duration: isMobile ? 0.52 : 0.8,
             stagger: 0.08,
             ease: 'power3.out',
             clearProps: 'transform,opacity',
@@ -150,21 +161,30 @@ export function HomeHeroSlideshow() {
         },
       });
 
-      chars.forEach((charEl, idx) => {
-        const params = CHAR_FALL_PARAMS[idx] ?? { y: 160, x: 0, rotation: 10, delayWeight: 0 };
-        scrollTl.to(
-          charEl,
-          {
-            y: params.y,
-            x: params.x,
-            rotation: params.rotation,
-            opacity: 0,
-            ease: 'power2.in',
-            duration: 0.65,
-          },
-          params.delayWeight
-        );
-      });
+      if (isMobile && titleRef.current) {
+        scrollTl.to(titleRef.current, {
+          opacity: 0,
+          y: -16,
+          ease: 'power1.out',
+          duration: 0.45,
+        });
+      } else {
+        chars.forEach((charEl, idx) => {
+          const params = CHAR_FALL_PARAMS[idx] ?? { y: 160, x: 0, rotation: 10, delayWeight: 0 };
+          scrollTl.to(
+            charEl,
+            {
+              y: params.y,
+              x: params.x,
+              rotation: params.rotation,
+              opacity: 0,
+              ease: 'power2.in',
+              duration: 0.65,
+            },
+            params.delayWeight
+          );
+        });
+      }
 
       if (midRef.current) {
         scrollTl.to(
@@ -192,7 +212,7 @@ export function HomeHeroSlideshow() {
         );
       }
 
-      if (stageRef.current) {
+      if (stageRef.current && !isMobile) {
         scrollTl.to(
           stageRef.current,
           {
@@ -206,7 +226,7 @@ export function HomeHeroSlideshow() {
       }
 
       if (slides.length > 1) {
-        intervalId = window.setInterval(() => {
+        const advanceSlide = () => {
           const prevIndex = currentIndex;
           const nextIndex = (currentIndex + 1) % slides.length;
           currentIndex = nextIndex;
@@ -220,30 +240,70 @@ export function HomeHeroSlideshow() {
 
           gsap.to(nextSlide, {
             opacity: 1,
-            duration: 1.4,
+            duration: isMobile ? 0.55 : 1.4,
             ease: 'power2.inOut',
           });
 
-          gsap.to(nextSlide, {
-            scale: 1.055,
-            duration: 7.2,
-            ease: 'none',
-          });
+          if (!isMobile) {
+            gsap.to(nextSlide, {
+              scale: 1.055,
+              duration: 7.2,
+              ease: 'none',
+            });
+          }
 
           gsap.to(prevSlide, {
             opacity: 0,
-            duration: 1.4,
+            duration: isMobile ? 0.55 : 1.4,
             ease: 'power2.inOut',
             onComplete: () => {
               gsap.set(prevSlide, { zIndex: 0, scale: 1.0 });
               gsap.set(nextSlide, { zIndex: 1 });
             },
           });
-        }, SLIDE_INTERVAL_MS);
+        };
+
+        const startSlideshow = () => {
+          if (intervalId !== undefined || document.hidden || !heroIsVisible) return;
+          intervalId = window.setInterval(
+            advanceSlide,
+            isMobile ? SLIDE_INTERVAL_MS + 2500 : SLIDE_INTERVAL_MS
+          );
+        };
+        const stopSlideshow = () => {
+          if (intervalId === undefined) return;
+          window.clearInterval(intervalId);
+          intervalId = undefined;
+        };
+        const observer =
+          typeof IntersectionObserver !== 'undefined'
+            ? new IntersectionObserver(([entry]) => {
+                heroIsVisible = Boolean(entry?.isIntersecting);
+                if (heroIsVisible) startSlideshow();
+                else stopSlideshow();
+              }, { threshold: 0.05 })
+            : undefined;
+        const onVisibilityChange = () => {
+          if (document.hidden) stopSlideshow();
+          else startSlideshow();
+        };
+
+        observer?.observe(heroEl);
+        document.addEventListener('visibilitychange', onVisibilityChange);
+        if (!observer) {
+          heroIsVisible = true;
+          startSlideshow();
+        }
+        cleanupSlideshow = () => {
+          stopSlideshow();
+          observer?.disconnect();
+          document.removeEventListener('visibilitychange', onVisibilityChange);
+        };
       }
     }, pinRef);
 
     return () => {
+      cleanupSlideshow();
       if (intervalId !== undefined) {
         window.clearInterval(intervalId);
       }

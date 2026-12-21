@@ -26,9 +26,11 @@ export function HomeNav() {
     }
 
     const reduced = prefersReducedMotion();
+    const isMobile = window.matchMedia('(max-width: 767px)').matches;
     const { gsap, ScrollTrigger } = getGsapWithScrollTrigger();
     let resizeObserver: ResizeObserver | undefined;
     let raf = 0;
+    let contrastTimer: number | undefined;
 
     const parseLightLuminance = (bg: string): boolean | null => {
       const match = bg.match(/rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)/);
@@ -64,6 +66,14 @@ export function HomeNav() {
     };
 
     const scheduleContrast = () => {
+      if (isMobile) {
+        if (contrastTimer !== undefined) return;
+        contrastTimer = window.setTimeout(() => {
+          contrastTimer = undefined;
+          if (!raf) raf = window.requestAnimationFrame(updateLogoContrast);
+        }, 90);
+        return;
+      }
       if (!raf) raf = window.requestAnimationFrame(updateLogoContrast);
     };
 
@@ -129,6 +139,7 @@ export function HomeNav() {
 
     return () => {
       if (raf) window.cancelAnimationFrame(raf);
+      if (contrastTimer !== undefined) window.clearTimeout(contrastTimer);
       window.removeEventListener('scroll', scheduleContrast);
       window.removeEventListener('resize', scheduleContrast);
       resizeObserver?.disconnect();
